@@ -266,7 +266,7 @@ function saveRace() {
     if (seen[key]) err = r.driver.trim() + " appears twice."; seen[key] = true;
     var timed = !!rr.race.duration_minutes;
     var best = parseMs(r.best), rt = timed ? null : parseMs(r.raceT), tot = timed ? null : parseMs(r.total), dist = timed ? parseDist(r.total) : null, pen = r.pen.trim() === "" ? null : Number(r.pen);
-    if ([best, rt, tot, dist].some(function (v) { return v !== null && !isFinite(v); }) || (pen !== null && (!isFinite(pen) || pen < 0))) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): " + (timed ? "the distance is not readable. Use a number such as 128.338 MI." : "a time is not in a readable format. Use 22:14.742.");
+    if ([best, rt, tot, dist].some(function (v) { return v !== null && !isFinite(v); }) || (pen !== null && (!isFinite(pen) || pen < 0))) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): " + (timed ? "the distance is not readable. Use a number such as 128.338 MI." : /\d\s*(mi|km)\b/i.test(r.raceT + " " + r.total) ? "these are distances, but this race is set to Laps. Open the round, change this race to Timed (min), save the round, then come back here." : "a time is not in a readable format. Use 22:14.742.");
     var pl = placesOn() ? String(r.places == null ? "" : r.places).trim() : "";
     if (pl !== "" && !/^[+-]?\d{1,2}$/.test(pl)) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): places gained must be a whole number such as 3 or -2, or left blank.";
     parsed.push({ best: best, rt: rt, tot: tot, dist: dist, pen: pen, pl: pl === "" ? null : parseInt(pl, 10) });
