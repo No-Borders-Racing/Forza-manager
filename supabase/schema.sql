@@ -634,7 +634,7 @@ CREATE OR REPLACE FUNCTION public.public_championship(cid uuid) RETURNS jsonb
                        'distance_km', r.target_distance_km, 'minutes', r.duration_minutes,
                        'results', coalesce((
                          select jsonb_agg(jsonb_build_object('driver', d.display_name, 'position', x.position, 'status', x.status,
-                                  'points', x.points_awarded, 'fastest_lap', x.fastest_lap, 'best_lap_ms', x.best_lap_ms, 'places_gained', x.places_gained)
+                                  'points', x.points_awarded, 'fastest_lap', x.fastest_lap, 'best_lap_ms', x.best_lap_ms, 'places_gained', x.places_gained, 'distance_km', x.distance_km)
                                   order by x.position nulls last, d.display_name)
                          from public.results x join public.drivers d on d.id = x.driver_id where x.race_id = r.id), '[]'::jsonb)
                      ) order by r.sort_order)
@@ -981,6 +981,8 @@ CREATE TABLE public.race_templates (
     name text NOT NULL,
     laps integer,
     points_system_id uuid,
+    duration_minutes integer,
+    CONSTRAINT race_templates_duration_minutes_check CHECK (((duration_minutes IS NULL) OR (duration_minutes > 0))),
     CONSTRAINT race_templates_laps_check CHECK (((laps IS NULL) OR (laps > 0))),
     CONSTRAINT race_templates_name_check CHECK ((length(btrim(name)) > 0))
 );
@@ -1101,6 +1103,8 @@ CREATE TABLE public.results (
     penalty_ms integer,
     fastest_lap boolean DEFAULT false NOT NULL,
     places_gained integer,
+    distance_km numeric,
+    CONSTRAINT results_distance_km_check CHECK (((distance_km IS NULL) OR (distance_km >= (0)::numeric))),
     CONSTRAINT results_best_lap_ms_check CHECK (((best_lap_ms IS NULL) OR (best_lap_ms > 0))),
     CONSTRAINT results_laps_completed_check CHECK (((laps_completed IS NULL) OR (laps_completed >= 0))),
     CONSTRAINT results_penalty_ms_check CHECK (((penalty_ms IS NULL) OR (penalty_ms >= 0))),

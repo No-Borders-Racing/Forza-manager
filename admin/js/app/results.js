@@ -11,6 +11,16 @@ function fmtMs(ms) {
   return (h ? h + ":" : "") + p(m, 2) + ":" + p(s, 2) + "." + ("000" + r).slice(-3);
 }
 // "22:14.742", "1:22:14.742" or "39.328" -> milliseconds. Blank -> null, unreadable -> NaN.
+// Timed races have no finishing time, only how far each driver got. Accepts 128.338 MI, 206.5 km, or a bare number in the league's unit.
+function parseDist(v) {
+  v = String(v || "").trim(); if (!/\d/.test(v)) return null;
+  if (v.replace(/[0-9.,\s]|miles?|mi|kilomet(er|re)s?|km/ig, "") !== "") return NaN;
+  var n = Number(v.replace(/[^0-9.,]/g, "").replace(",", "."));
+  if (!isFinite(n)) return NaN;
+  var km = /km|kilom/i.test(v) ? n : /mi/i.test(v) ? n * 1.609344 : (isMetric() ? n : n * 1.609344);
+  return Math.round(km * 10000) / 10000;
+}
+function fmtDist(km) { if (km == null) return ""; km = Number(km); return isMetric() ? km.toFixed(3) + " KM" : (km / 1.609344).toFixed(3) + " MI"; }
 function parseMs(v) {
   v = (v || "").trim(); if (!v) return null;
   var parts = v.split(":"); if (parts.length > 3) return NaN;
@@ -86,7 +96,7 @@ function renderRaceResults(rid) {
       if (xs[0].error) { app.innerHTML = '<div class="card err">' + esc(dbError(xs[0].error)) + "</div>"; return; }
       var rows = (xs[0].data || []).slice().sort(function (a, b) { return (a.position == null ? 1e9 : a.position) - (b.position == null ? 1e9 : b.position); }).map(function (r) {
         return { driver: driverName(r.driver_id), status: r.status === "other" ? "dns" : r.status, ranked: r.status === "dnf" && r.position != null,
-          best: fmtMs(r.best_lap_ms), raceT: fmtMs(r.race_time_ms), pen: r.penalty_ms ? String(r.penalty_ms / 1000) : "", total: fmtMs(r.total_time_ms), places: r.places_gained == null ? "" : String(r.places_gained) };
+          best: fmtMs(r.best_lap_ms), raceT: fmtMs(r.race_time_ms), pen: r.penalty_ms ? String(r.penalty_ms / 1000) : "", total: race.duration_minutes ? fmtDist(r.distance_km) : fmtMs(r.total_time_ms), places: r.places_gained == null ? "" : String(r.places_gained) };
       });
       state.rr = { race: race, sys: xs[1], rows: rows, dbl: !!race.double_points };
       if (rows.length) { drawRace(); return; }
@@ -121,7 +131,7 @@ function syncRows() {
   rr.rows = Array.prototype.map.call(trs, function (tr) {
     var old = rr.rows[Number(tr.dataset.ri)] || blankRow(), st = tr.querySelector("[data-f=status]").value;
     return { driver: tr.querySelector("[data-f=driver]").value, status: st, ranked: st === "dnf" && st === old.status ? old.ranked : false,
-      best: tr.querySelector("[data-f=best]").value, raceT: tr.querySelector("[data-f=raceT]").value, pen: tr.querySelector("[data-f=pen]").value, total: tr.querySelector("[data-f=total]").value, places: tr.querySelector("[data-f=places]") ? tr.querySelector("[data-f=places]").value : (old.places || "") };
+      best: tr.querySelector("[data-f=best]").value, raceT: tr.querySelector("[data-f=raceT]") ? tr.querySelector("[data-f=raceT]").value : "", pen: tr.querySelector("[data-f=pen]").value, total: tr.querySelector("[data-f=total]").value, places: tr.querySelector("[data-f=places]") ? tr.querySelector("[data-f=places]").value : (old.places || "") };
   });
   var d = $("#rdbl"); if (d) rr.dbl = d.checked;
 }
@@ -171,9 +181,9 @@ function drawRace() {
       '<td><div style="display:flex;align-items:center;gap:3px;flex-wrap:nowrap"><input data-f="driver" list="dl" value="' + esc(r.driver) + '" placeholder="Type or pick" autocomplete="off" style="min-width:150px;flex:1 1 auto"><select data-pick aria-label="Pick a driver" title="Pick a driver" style="width:34px;flex:0 0 34px"><option value="">▾</option>' + state.drivers.map(function (d) { return '<option value="' + esc(d.display_name) + '">' + esc(d.display_name) + "</option>"; }).join("") + '</select><span class="pill" data-new style="margin-left:4px"></span><span data-same style="margin-left:4px"></span></div></td>' +
       '<td><select data-f="status">' + STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (r.status === s[0] ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select>" + (r.ranked ? ' <span class="pill">ranked</span>' : "") + "</td>" +
       '<td><input data-f="best" value="' + esc(r.best) + '" placeholder="00:39.328" style="width:92px"></td>' +
-      '<td><input data-f="raceT" value="' + esc(r.raceT) + '" placeholder="22:14.742" style="width:104px"></td>' +
+      (race.duration_minutes ? "" : '<td><input data-f="raceT" value="' + esc(r.raceT) + '" placeholder="22:14.742" style="width:104px"></td>') +
       '<td><input data-f="pen" type="number" step="any" min="0" value="' + esc(r.pen) + '" style="width:62px"></td>' +
-      '<td><input data-f="total" value="' + esc(r.total) + '" placeholder="22:14.742" style="width:104px"></td>' +
+      '<td><input data-f="total" value="' + esc(r.total) + '" placeholder="' + (race.duration_minutes ? "128.338 MI" : "22:14.742") + '" style="width:104px"></td>' +
       (placesOn() ? '<td><input data-f="places" type="number" step="1" value="' + esc(r.places) + '" placeholder="blank" aria-label="Places gained (negative if lost)" style="width:70px"></td>' : "") +
       '<td data-pts style="text-align:right"></td>' +
       '<td style="white-space:nowrap"><button type="button" data-up="' + i + '" title="Move up">↑</button><button type="button" data-dn="' + i + '" title="Move down">↓</button><button type="button" data-rm="' + i + '" title="Remove row">✕</button></td></tr>';
@@ -189,7 +199,7 @@ function drawRace() {
     '<div class="row" style="margin:0 0 10px;align-items:center"><button type="button" id="rimg">Read from a screenshot or photo</button><input type="file" id="rimgf" accept="image/*" multiple hidden><span class="muted" id="rimgm" role="status">Fills the rows below from the game\'s results screen. If the grid needs two photos, choose both at once, top of the grid first. Nothing is saved until you press Save results.</span></div>' +
     '<div id="rprog" class="card" hidden style="margin:0 0 10px" role="status" aria-live="polite"></div>' +
     (rr.shot && rr.shot.length ? '<details open style="margin:0 0 10px"><summary class="muted" style="cursor:pointer">The image' + (rr.shot.length > 1 ? "s" : "") + ' you read from</summary>' + rr.shot.map(function (u, i) { return '<img src="' + u + '" alt="Results screenshot ' + (i + 1) + '" style="max-width:100%;max-height:340px;margin-top:6px;margin-right:6px;border:1px solid var(--line);border-radius:4px">'; }).join("") + '</details>' : "") +
-    '<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th>Pos</th><th style="text-align:left">Driver</th><th>Status</th><th>Best lap</th><th>Race time</th><th>Pen. (s)</th><th>Total</th>' + (placesOn() ? '<th title="Places gained (+) or lost (-) as shown next to the position">Places +/−</th>' : "") + '<th>Points</th><th></th></tr></thead><tbody>' + rowsH + "</tbody></table></div>" +
+    '<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th>Pos</th><th style="text-align:left">Driver</th><th>Status</th><th>Best lap</th>' + (race.duration_minutes ? "" : "<th>Race time</th>") + '<th>Pen. (s)</th><th>' + (race.duration_minutes ? "Distance" : "Total") + '</th>' + (placesOn() ? '<th title="Places gained (+) or lost (-) as shown next to the position">Places +/−</th>' : "") + '<th>Points</th><th></th></tr></thead><tbody>' + rowsH + "</tbody></table></div>" +
     '<datalist id="dl">' + state.drivers.map(function (d) { return '<option value="' + esc(d.display_name) + '">'; }).join("") + "</datalist>" +
     '<div class="row" style="margin-top:8px"><button type="button" id="radd">Add a row</button><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="rdbl"' + (rr.dbl ? " checked" : "") + '> Double points for this race</label></div>' +
     '<div class="row" style="margin-top:12px"><button type="button" id="rarr">Arrange final grid</button><button class="primary" id="rsave" type="button">Save results</button><button type="button" id="rreset" title="Clear every row and the image. Press Save results afterwards to delete what is saved.">Reset</button><button type="button" data-cancel="back">Cancel</button></div>' +
@@ -254,11 +264,12 @@ function saveRace() {
     var key = r.driver.trim().toLowerCase(), d = driverByName(r.driver);
     if (d) key = d.id;
     if (seen[key]) err = r.driver.trim() + " appears twice."; seen[key] = true;
-    var best = parseMs(r.best), rt = parseMs(r.raceT), tot = parseMs(r.total), pen = r.pen.trim() === "" ? null : Number(r.pen);
-    if ([best, rt, tot].some(function (v) { return v !== null && !isFinite(v); }) || (pen !== null && (!isFinite(pen) || pen < 0))) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): a time is not in a readable format. Use 22:14.742.";
+    var timed = !!rr.race.duration_minutes;
+    var best = parseMs(r.best), rt = timed ? null : parseMs(r.raceT), tot = timed ? null : parseMs(r.total), dist = timed ? parseDist(r.total) : null, pen = r.pen.trim() === "" ? null : Number(r.pen);
+    if ([best, rt, tot, dist].some(function (v) { return v !== null && !isFinite(v); }) || (pen !== null && (!isFinite(pen) || pen < 0))) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): " + (timed ? "the distance is not readable. Use a number such as 128.338 MI." : "a time is not in a readable format. Use 22:14.742.");
     var pl = placesOn() ? String(r.places == null ? "" : r.places).trim() : "";
     if (pl !== "" && !/^[+-]?\d{1,2}$/.test(pl)) err = "Row " + (i + 1) + " (" + r.driver.trim() + "): places gained must be a whole number such as 3 or -2, or left blank.";
-    parsed.push({ best: best, rt: rt, tot: tot, pen: pen, pl: pl === "" ? null : parseInt(pl, 10) });
+    parsed.push({ best: best, rt: rt, tot: tot, dist: dist, pen: pen, pl: pl === "" ? null : parseInt(pl, 10) });
   });
   if (err) { msg(m, err, "err"); return; }
   var origRows = rr.rows; rr.rows = rows; var grid = gridResults(); rr.rows = origRows;
@@ -276,6 +287,7 @@ function saveRace() {
         total_time_ms: p.tot, fastest_lap: !!g.res.fastestLap, points_awarded: isBonusRace(rr.race) ? null : g.points, scored_with_system_id: rr.sys ? rr.sys.id : null, scored_at: rr.sys ? now : null };
     });
     if (placesOn()) out.forEach(function (o, i) { o.places_gained = parsed[i].pl; });
+    if (rr.race.duration_minutes) out.forEach(function (o, i) { o.distance_km = parsed[i].dist; });
     sb.from("results").delete().eq("race_id", rr.race.id).then(function (x) {
       if (x.error) { fail(x.error); return; }
       sb.from("results").insert(out).then(function (y) {
@@ -420,7 +432,7 @@ function readResultsImages(files) {
       if (!got.length) throw new Error("No results were found in " + (n > 1 ? "image " + (i + 1) : "that image") + "." + (data.unreadable ? " " + data.unreadable : ""));
       got.forEach(function (o) {
         var k = normName(o.driver); if (k && seen[k]) { dup++; return; } if (k) seen[k] = 1;
-        all.push({ driver: matchDriverName(o.driver), status: o.status || "finished", ranked: false, best: o.best_lap || "", raceT: o.race_time || "", pen: o.penalty_seconds ? String(o.penalty_seconds) : "", total: o.total_time || "", places: typeof o.places_gained === "number" && isFinite(o.places_gained) ? String(Math.round(o.places_gained)) : "" });
+        all.push({ driver: matchDriverName(o.driver), status: o.status || "finished", ranked: false, best: o.best_lap || "", raceT: state.rr.race.duration_minutes ? "" : (o.race_time || ""), pen: o.penalty_seconds ? String(o.penalty_seconds) : "", total: state.rr.race.duration_minutes ? (o.distance || "") : (o.total_time || ""), places: typeof o.places_gained === "number" && isFinite(o.places_gained) ? String(Math.round(o.places_gained)) : "" });
       });
       ms += data.ms || 0; if (data.provisional) flags.provisional = true; if (data.unreadable) flags.unreadable.push(data.unreadable);
       if (data.trail && data.trail.length) { flags.trail.push(data.trail.join(", ")); flags.model = data.model || flags.model; }

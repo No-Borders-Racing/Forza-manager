@@ -256,9 +256,12 @@ function bindAll() {
       if (id.indexOf("etv-") === 0) { var k = id.slice(4), cur = document.getElementById("etk-" + k); cur.innerHTML = layoutOpts(t.value, ""); refreshDistances(k); calcUpdate(k, "etk"); }
       else if (id.indexOf("etk-") === 0) { refreshDistances(id.slice(4)); calcUpdate(id.slice(4), "etk"); }
     });
+    app.addEventListener("change", function (e) {
+      var t = e.target; if (t.hasAttribute && t.hasAttribute("data-tk")) { var rw = t.closest(".rrow"), bx = rw && rw.parentNode; if (bx && bx.id) refreshDistances(bx.id.slice(3)); }
+    });
     app.addEventListener("input", function (e) {
       var t = e.target, id = t.id || "";
-      if (t.hasAttribute && t.hasAttribute("data-rl")) { var rw = t.closest(".rrow"), bx = rw && rw.parentNode; if (bx && bx.id) refreshDistances(bx.id.slice(3)); return; }
+      if (t.hasAttribute && (t.hasAttribute("data-rl") || t.hasAttribute("data-tk"))) { var rw = t.closest(".rrow"), bx = rw && rw.parentNode; if (bx && bx.id) refreshDistances(bx.id.slice(3)); return; }
       var m = id.match(/^(erl|ecl|ect|ecd)-(.+)$/); if (m) calcUpdate(m[2], m[1] === "erl" ? "" : m[1]);
     });
     app.addEventListener("click", function (e) {
@@ -267,7 +270,7 @@ function bindAll() {
       if (!laps) return;
       var ins = document.querySelectorAll("#rc-" + k + " [data-rl]");
       if (!ins.length) { box.textContent = "There are no races below yet. Add a race first."; return; }
-      ins.forEach(function (i) { i.value = laps; i.style.outline = "2px solid var(--ok, #4a9)"; setTimeout(function () { i.style.outline = ""; }, 1500); });
+      ins.forEach(function (i) { var sk = i.closest(".rrow").querySelector("[data-tk]"); if (sk) sk.value = "l"; i.value = laps; i.style.outline = "2px solid var(--ok, #4a9)"; setTimeout(function () { i.style.outline = ""; }, 1500); });
       refreshDistances(k);
       box.textContent = "Done: " + laps + (laps === 1 ? " lap" : " laps") + " set on " + ins.length + (ins.length === 1 ? " race" : " races") + " in Races in this round, below.";
       ins[0].scrollIntoView({ block: "center", behavior: "smooth" });

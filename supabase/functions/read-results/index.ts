@@ -29,6 +29,7 @@ const SCHEMA = {
           race_time: { type: "STRING" },
           penalty_seconds: { type: "NUMBER" },
           total_time: { type: "STRING" },
+          distance: { type: "STRING" },
           places_gained: { type: "NUMBER", nullable: true },
         },
         required: ["driver", "status"],
@@ -46,7 +47,8 @@ function promptFor(names: string[]) {
     "Return one row per driver, in the order shown on screen from first place down.",
     "driver: the name exactly as written on screen, including any clan tag or odd characters.",
     "status: finished unless the screen says DNF, DNS or DSQ for that driver.",
-    "best_lap, race_time, total_time: copy times exactly as shown, as minutes:seconds.thousandths (for example 1:25.876 or 22:14.742). Leave an empty string when the screen does not show that value.",
+    "best_lap, race_time, total_time: copy times exactly as shown, as minutes:seconds.thousandths (for example 1:25.876 or 22:14.742). Leave an empty string when the screen does not show that value. In a timed race the Race and Total columns show distances (for example 128.338 MI) instead of times: leave race_time and total_time empty for those.",
+    "distance: only for a timed race, where the Race or Total column shows how far the driver went. Copy it exactly as shown, number and unit (for example 128.338 MI or 206.533 KM). Empty string when the screen shows no distance, and for a DNF with no distance.",
     "penalty_seconds: time penalty in seconds when shown, otherwise 0.",
     "places_gained: the number beside the position, positive for a green up arrow and negative for a red down arrow (for example 5 for a green arrow with 5, -2 for a red arrow with 2). 0 when a finisher has no arrow. Leave it out (null) when the screen shows no places column at all, or for a DNF, DNS or DSQ row that has no arrow.",
     "race_in_progress: true only when the screen shows a banner such as Race in progress or Race ends in, meaning the results are not final. Otherwise false.",
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
       const st = typeof o.status === "string" && ["finished", "dnf", "dns", "dsq"].includes(o.status) ? o.status : "finished";
       const pen = typeof o.penalty_seconds === "number" && isFinite(o.penalty_seconds) && o.penalty_seconds > 0 ? o.penalty_seconds : 0;
       const pg = typeof o.places_gained === "number" && isFinite(o.places_gained) && Math.abs(o.places_gained) < 100 ? Math.round(o.places_gained) : null;
-      return { driver: s(o.driver), status: st, best_lap: s(o.best_lap), race_time: s(o.race_time), penalty_seconds: pen, total_time: s(o.total_time), places_gained: pg };
+      return { driver: s(o.driver), status: st, best_lap: s(o.best_lap), race_time: s(o.race_time), penalty_seconds: pen, total_time: s(o.total_time), distance: s(o.distance), places_gained: pg };
     }).filter((r) => r.driver);
     return reply({ rows, provisional: parsed.race_in_progress === true, unreadable: typeof parsed.unreadable === "string" ? parsed.unreadable.slice(0, 300) : "", ms: Date.now() - started, trail, model });
   } catch (e) {

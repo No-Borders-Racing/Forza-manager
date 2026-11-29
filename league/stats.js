@@ -22,7 +22,8 @@
             (race.results || []).forEach(function (x) {
               if (x.status === "dns") return;
               var km = 0;
-              if (fin(x)) km = race.laps && len ? race.laps * len : (race.distance_km ? Number(race.distance_km) : 0);
+              if (x.distance_km != null) km = Number(x.distance_km) || 0;   // timed race: how far this driver actually got
+              else if (fin(x)) km = race.laps && len ? race.laps * len : (race.distance_km ? Number(race.distance_km) : 0);
               entries.push({ cid: c.championship_id, champ: c.championship, season: s.name, round: r.round, track: venue, raceId: race.id, race: race.name, driver: x.driver, key: String(x.driver).toLowerCase(),
                 pos: x.position, position: x.position, status: x.status, pts: Number(x.points) || 0, fl: !!x.fastest_lap, pg: x.places_gained == null ? null : Number(x.places_gained), km: km });
               totals[x.driver] = (totals[x.driver] || 0) + (Number(x.points) || 0);

@@ -43,7 +43,7 @@ function trackFields(k, e) {
 }
 function raceRow(r, eid) {
   return '<div class="row rrow" data-rid="' + esc(r.id || "") + '" style="margin-top:6px"><div class="field grow"><label>Race</label><input data-rn value="' + esc(r.name || "") + '" placeholder="For example Sprint"></div>' +
-    '<div class="field"><label>Laps</label><input data-rl type="number" min="1" style="width:90px" value="' + esc(r.laps == null ? "" : r.laps) + '"></div>' +
+    lenField("data-rl", r.laps, r.duration_minutes) +
     '<div class="field grow"><label>Points system</label><select data-rp>' + pointsOpts(r.points_system_id) + "</select></div>" +
     '<div class="field"><span class="lbl">Distance</span><div style="padding:7px 0" class="muted" data-rd>' + esc(raceDistance(r, eid)) + "</div></div>" +
     '<button type="button" data-rrm>Remove</button></div>';
@@ -80,7 +80,7 @@ function raceDistance(r, eid) {
 }
 function refreshDistances(eid) {
   var box = document.getElementById("rc-" + eid); if (!box) return;
-  box.querySelectorAll(".rrow").forEach(function (row) { var l = numOrNull(row.querySelector("[data-rl]").value); row.querySelector("[data-rd]").textContent = raceDistance({ laps: l }, eid); });
+  box.querySelectorAll(".rrow").forEach(function (row) { var l = row.querySelector("[data-tk]").value === "t" ? null : numOrNull(row.querySelector("[data-rl]").value); row.querySelector("[data-rd]").textContent = l ? raceDistance({ laps: l }, eid) : ""; });
 }
 function racesBlock(e) {
   var rs = state.sel.races.filter(function (r) { return r.event_id === e.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
@@ -145,7 +145,7 @@ function addEvent(sid) {
   sb.from("events").insert(v).select("id").then(function (r) {
     if (r.error) { msg(m, dbError(r.error), "err"); return; }
     var eid = r.data && r.data[0] && r.data[0].id;
-    (eid && rows.length ? sb.from("races").insert(rows.map(function (x) { return { event_id: eid, sort_order: x.sort_order, name: x.name, laps: x.laps, points_system_id: x.points_system_id }; })) : Promise.resolve({})).then(function (rr) {
+    (eid && rows.length ? sb.from("races").insert(rows.map(function (x) { return { event_id: eid, sort_order: x.sort_order, name: x.name, laps: x.laps, duration_minutes: x.duration_minutes, points_system_id: x.points_system_id }; })) : Promise.resolve({})).then(function (rr) {
       if (rr.error) { msg(m, "The round was created, but its races could not be added: " + dbError(rr.error), "err"); return; }
       openChamp(state.sel.champ.id);
     });
@@ -154,10 +154,10 @@ function addEvent(sid) {
 function readRaces(eid, m) {
   var out = [], bad = null;
   document.querySelectorAll("#rc-" + eid + " .rrow").forEach(function (r) {
-    var name = r.querySelector("[data-rn]").value.trim(), laps = numOrNull(r.querySelector("[data-rl]").value);
+    var name = r.querySelector("[data-rn]").value.trim(), len = lenRead(r, "data-rl");
     if (!name) name = "Race " + (out.length + 1);
-    if (laps != null && (laps < 1 || Math.floor(laps) !== laps)) { bad = "Laps must be a whole number of 1 or more."; return; }
-    out.push({ id: r.dataset.rid || null, name: name, laps: laps, points_system_id: nul(r.querySelector("[data-rp]").value), sort_order: out.length + 1 });
+    if (len.bad) { bad = len.bad; return; }
+    out.push({ id: r.dataset.rid || null, name: name, laps: len.laps, duration_minutes: len.minutes, points_system_id: nul(r.querySelector("[data-rp]").value), sort_order: out.length + 1 });
   });
   if (bad) { msg(m, bad, "err"); return null; }
   return out;
@@ -167,7 +167,7 @@ function syncRaces(eid, rows) {
   var gone = state.sel.races.filter(function (r) { return r.event_id === eid && keep.indexOf(r.id) < 0; }).map(function (r) { return r.id; });
   var ops = [];
   rows.forEach(function (r) {
-    var f = { name: r.name, laps: r.laps, points_system_id: r.points_system_id, sort_order: r.sort_order };
+    var f = { name: r.name, laps: r.laps, duration_minutes: r.duration_minutes, points_system_id: r.points_system_id, sort_order: r.sort_order };
     if (r.id) ops.push(sb.from("races").update(f).eq("id", r.id)); else { f.event_id = eid; ops.push(sb.from("races").insert(f)); }
   });
   if (gone.length) ops.push(sb.from("races").delete().in("id", gone));

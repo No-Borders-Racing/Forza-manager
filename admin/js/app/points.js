@@ -14,9 +14,20 @@ function pointsCardHtml() {
 /* ---------- race format template ---------- */
 // Each race shows an actual system. One that was never picked shows the championship's default, so nothing says "same as".
 function pointsOpts(cur) { var pre = cur || (state.sel.champ && state.sel.champ.points_system_id) || ""; return opts(state.sel.points.map(function (x) { return [x.id, x.name]; }), pre, state.sel.points.length ? "Select a points system" : "No points systems yet"); }
+// Race length: Laps or Timed (minutes). Shared by the race format and the races in a round.
+function lenField(attr, laps, mins) {
+  var t = mins != null;
+  return '<div class="field"><label>Race length</label><div class="row" style="gap:4px;margin:0"><select data-tk aria-label="Laps or timed" style="width:104px"><option value="l"' + (t ? "" : " selected") + '>Laps</option><option value="t"' + (t ? " selected" : "") + '>Timed (min)</option></select><input ' + attr + ' type="number" min="1" style="width:80px" value="' + esc(t ? mins : (laps == null ? "" : laps)) + '"></div></div>';
+}
+// { laps, minutes, bad } from a row's length controls.
+function lenRead(row, attr) {
+  var timed = row.querySelector("[data-tk]").value === "t", n = numOrNull(row.querySelector("[" + attr + "]").value);
+  if (n != null && (n < 1 || Math.floor(n) !== n)) return { bad: (timed ? "Minutes" : "Laps") + " must be a whole number of 1 or more." };
+  return { laps: timed ? null : n, minutes: timed ? n : null };
+}
 function templateRow(t) {
   return '<div class="row trow" style="margin-top:6px"><div class="field grow"><label>Race name</label><input data-tn value="' + esc(t.name || "") + '" placeholder="For example Sprint"></div>' +
-    '<div class="field"><label>Laps</label><input data-tl type="number" min="1" style="width:90px" value="' + esc(t.laps == null ? "" : t.laps) + '"></div>' +
+    lenField("data-tl", t.laps, t.duration_minutes) +
     '<div class="field grow"><label>Points system</label><select data-tp>' + pointsOpts(t.points_system_id) + "</select></div>" +
     '<button type="button" data-trm>Remove</button></div>';
 }
@@ -29,10 +40,12 @@ function templateCardHtml() {
 function saveTemplates() {
   var m = $("#tm"), rows = [], bad = null;
   document.querySelectorAll("#tpl .trow").forEach(function (r) {
-    var name = r.querySelector("[data-tn]").value.trim(), laps = numOrNull(r.querySelector("[data-tl]").value), pts = nul(r.querySelector("[data-tp]").value);
+    var name = r.querySelector("[data-tn]").value.trim(), len = lenRead(r, "data-tl"), pts = nul(r.querySelector("[data-tp]").value);
     if (!name) { bad = "Every race needs a name."; return; }
-    if (laps != null && (laps < 1 || Math.floor(laps) !== laps)) { bad = "Laps must be a whole number of 1 or more."; return; }
-    rows.push({ championship_id: state.sel.champ.id, sort_order: rows.length + 1, name: name, laps: laps, points_system_id: pts });
+    if (len.bad) { bad = len.bad; return; }
+    var row = { championship_id: state.sel.champ.id, sort_order: rows.length + 1, name: name, laps: len.laps, points_system_id: pts };
+    if (len.minutes != null || state.sel.templates.some(function (t) { return "duration_minutes" in t; })) row.duration_minutes = len.minutes;   // only once migration 044 exists
+    rows.push(row);
   });
   if (bad) { msg(m, bad, "err"); return; }
   msg(m, "Saving…");
@@ -46,7 +59,7 @@ function saveTemplates() {
 // The races a new round starts with, copied from the championship's race format.
 function racesForNewRounds(events) {
   var T = state.sel.templates.length ? state.sel.templates : [{ sort_order: 1, name: "Race 1", laps: null, points_system_id: null }], out = [];
-  events.forEach(function (e) { T.forEach(function (t) { out.push({ event_id: e.id, sort_order: t.sort_order, name: t.name, laps: t.laps, points_system_id: t.points_system_id }); }); });
+  events.forEach(function (e) { T.forEach(function (t) { out.push({ event_id: e.id, sort_order: t.sort_order, name: t.name, laps: t.laps, duration_minutes: t.duration_minutes || null, points_system_id: t.points_system_id }); }); });
   return out;
 }
 function insertRaces(events) {
