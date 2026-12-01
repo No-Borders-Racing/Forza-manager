@@ -55,7 +55,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201g&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201h&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -169,7 +169,6 @@
   var TABS = [["builds", "Car builds", buildsHtml], ["calendar", "Calendar", calendarHtml], ["results", "Results", resultsHtml], ["standings", "Standings", standingsHtml]];
 
   function showChampionship(c) {
-    FCMChrome.setLeague(c.league_id);
     EDIT = c.can_edit ? { l: c.league_id, c: c.championship_id } : null;
     if (c.can_edit) adminBar("Edit championship", "../admin/?l=" + encodeURIComponent(c.league_id) + "&c=" + encodeURIComponent(c.championship_id), c.is_public);
     if (c.palette) document.documentElement.setAttribute("data-palette", c.palette);
@@ -290,9 +289,8 @@
     return h;
   }
   function showLeague(l) {
-    FCMChrome.setLeague(l.league_id);
     EDIT = l.can_edit ? { l: l.league_id } : null;
-    if (l.can_edit) adminBar("Edit league", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=league", l.is_public);
+    if (l.can_edit) adminBar("Enter results", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=results", true, [["Calendar and rounds", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=cal"], ["New championship", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=newchamp"], ["Cars", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=cars"], ["Track guide", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=tracks"], ["League settings", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=league"]]);
     if (l.palette) document.documentElement.setAttribute("data-palette", l.palette);
     head([l.league]);
     document.getElementById("sub").textContent = l.tagline || "";
