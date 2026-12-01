@@ -4,7 +4,7 @@
   "use strict";
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var st = { base: "", league: "", signedIn: false };
-  var NAV = [["home", "Home"], ["champs", "Championships"], ["cars", "Cars"], ["tracks", "Track guide"], ["results", "Results"], ["league", "League settings"]];
+  var NAV = [["home", "\u2190 Admin home"]];   // one clear way back; everything else is reached from there
   function css() {
     if (document.getElementById("fcmnav-css")) return;
     var s = document.createElement("style"); s.id = "fcmnav-css";
@@ -18,7 +18,7 @@
     var el = document.getElementById("fcmnav");
     if (!el) { el = document.createElement("nav"); el.id = "fcmnav"; el.className = "fcmnav scrollrow"; host.insertBefore(el, host.firstChild); }
     el.innerHTML = NAV.map(function (n, i) {
-      return '<a href="' + esc(st.base + "?v=" + n[0] + (st.league ? "&l=" + encodeURIComponent(st.league) : "")) + '"' + (i === NAV.length - 1 ? ' class="last"' : "") + ">" + n[1] + "</a>";
+      return '<a href="' + esc(st.base + "?v=" + n[0] + (st.league ? "&l=" + encodeURIComponent(st.league) : "")) + '">' + n[1] + "</a>";
     }).join("");
   }
   var chrome = {

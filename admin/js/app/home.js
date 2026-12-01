@@ -7,7 +7,7 @@ function whenText(iso) {
 }
 function renderHome() {
   var lg = state.league; state.sel = null; state.nav = { view: "champ" };
-  app.innerHTML = navHtml("h") + '<div class="card hero"><h2 style="margin:0">' + esc(lg && lg.name ? lg.name : "League") + '</h2><div id="hm" class="muted" style="margin-top:8px">Loading…</div></div><div id="hcols" class="cols"></div>';
+  app.innerHTML = navHtml("h") + '<div class="card hero"><div class="adminflag">Admin home</div><h2 style="margin:0">' + esc(lg && lg.name ? lg.name : "League") + '</h2><div id="hm" class="muted" style="margin-top:8px">Loading…</div></div><div id="hcols" class="cols"></div>';
   bindNav();
   var lid = lg.id, now = Date.now();
   sb.from("championships").select("*").eq("league_id", lid).order("created_at", { ascending: false }).then(function (cr) {
