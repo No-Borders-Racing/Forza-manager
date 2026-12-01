@@ -18,7 +18,7 @@
   function label(row) {
     if (row.id === "fcmnav" || row.querySelector('[id^="nav-"]')) return "Menu";
     if (row.querySelector('[id^="sub-"]')) return "League settings";
-    if (row.classList.contains("actrow")) return "Quick actions";
+    if (row.classList.contains("actrow") || row.classList.contains("admintools")) return "Quick actions";
     return "On this page";
   }
   // The app's own pages and a public page's sections share some names, so on phones the app pages say what they do.

@@ -15,7 +15,7 @@
   }
   // Signed-in league admins get an Edit link.
   function adminBar(label, href, isPublic, more) {
-    var bar = document.createElement("div"); bar.className = "actrow scrollrow";
+    var bar = document.createElement("div"); bar.className = "admintools";
     bar.innerHTML = '<span class="pill">Admin</span><a class="btn primary" href="' + esc(href) + '">' + esc(label) + '</a>' + (more || []).map(function (m) { return '<a class="btn" href="' + esc(m[1]) + '">' + esc(m[0]) + "</a>"; }).join("");
     document.querySelector("main").insertBefore(bar, document.getElementById("ph"));
   }
@@ -55,7 +55,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201h&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201i&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -170,7 +170,7 @@
 
   function showChampionship(c) {
     EDIT = c.can_edit ? { l: c.league_id, c: c.championship_id } : null;
-    if (c.can_edit) adminBar("Edit championship", "../admin/?l=" + encodeURIComponent(c.league_id) + "&c=" + encodeURIComponent(c.championship_id), c.is_public);
+    if (c.can_edit) { var AC = "../admin/?l=" + encodeURIComponent(c.league_id), AK = AC + "&c=" + encodeURIComponent(c.championship_id); adminBar("Edit championship", AK, c.is_public, [["Enter results", AK + "&t=results"], ["Calendar and rounds", AK + "&t=seasons"], ["Cars", AC + "&v=cars"], ["League settings", AC + "&v=league"]]); }
     if (c.palette) document.documentElement.setAttribute("data-palette", c.palette);
     head([c.league, c.championship]);
     var sub = document.getElementById("sub");
@@ -290,7 +290,7 @@
   }
   function showLeague(l) {
     EDIT = l.can_edit ? { l: l.league_id } : null;
-    if (l.can_edit) adminBar("Enter results", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=results", true, [["Calendar and rounds", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=cal"], ["New championship", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=newchamp"], ["Cars", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=cars"], ["Track guide", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=tracks"], ["League settings", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=league"]]);
+    if (l.can_edit) { var AL = "../admin/?l=" + encodeURIComponent(l.league_id) + "&v="; adminBar("Enter results", AL + "results", true, [["Calendar and rounds", AL + "cal"], ["Cars", AL + "cars"], ["New championship", AL + "newchamp"], ["Track guide", AL + "tracks"], ["League settings", AL + "league"]]); }
     if (l.palette) document.documentElement.setAttribute("data-palette", l.palette);
     head([l.league]);
     document.getElementById("sub").textContent = l.tagline || "";
