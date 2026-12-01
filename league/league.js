@@ -46,7 +46,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261129b&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -123,6 +123,39 @@
   }
   // The championship rules the admin wrote (plain text, line breaks kept, web addresses become links).
   function rulesHtml(c) { return '<div class="notes" style="white-space:pre-wrap">' + richText(String(c.rules)) + "</div>"; }
+  // The championship's front page: about, champion or next round, top three, cars and where to go next.
+  function champOverviewHtml(c) {
+    var rounds = [], seasons = c.seasons || [];
+    seasons.forEach(function (z) { (z.rounds || []).forEach(function (r) { rounds.push(r); }); });
+    var live = rounds.filter(function (r) { return r.status !== "cancelled"; });
+    var done = live.filter(function (r) { return (r.races || []).some(function (x) { return (x.results || []).length; }); }).length;
+    var now = Date.now(), nxt = live.filter(function (r) { return r.starts_at && new Date(r.starts_at).getTime() >= now - 12 * 3600000; }).sort(function (a, b) { return new Date(a.starts_at) - new Date(b.starts_at); })[0];
+    // Top three of the latest season that has results.
+    var last = null; seasons.forEach(function (z) { if ((z.rounds || []).some(function (r) { return (r.races || []).some(function (x) { return (x.results || []).length; }); })) last = z; });
+    var by = {}; if (last) (last.rounds || []).forEach(function (r) { (r.races || []).forEach(function (x) { (x.results || []).forEach(function (y) { var d = by[y.driver] || (by[y.driver] = { driver: y.driver, points: 0, wins: 0, pod: 0 }); d.points += Number(y.points) || 0; if (isFin(y) && y.position === 1) d.wins++; if (isFin(y) && y.position != null && y.position <= 3) d.pod++; }); }); });
+    var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.points - a.points || b.wins - a.wins || b.pod - a.pod || (a.driver.toLowerCase() < b.driver.toLowerCase() ? -1 : 1); });
+    var rank = 0, prev = null; rows.forEach(function (r, i) { var sig = [r.points, r.wins, r.pod].join("|"); if (sig !== prev) { rank = i + 1; prev = sig; } r.rank = rank; });
+    var drivers = Object.keys(by).length, builds = c.builds || [], divs = c.divisions || [];
+    var h = "";
+    if (c.description) h += '<div class="notes" style="margin:0 0 14px;white-space:pre-wrap">' + richText(String(c.description)) + "</div>";
+    h += '<div class="facts">' +
+      '<div><b>' + live.length + '</b><span>Rounds</span></div><div><b>' + done + '</b><span>Completed</span></div><div><b>' + drivers + '</b><span>Drivers</span></div>' +
+      (builds.length ? '<div><b>' + builds.length + '</b><span>Car builds</span></div>' : "") + "</div>";
+    if (nxt && !c.completed) {
+      h += '<h2 class="sn">' + FCMFlair.ico("calendar", 18) + "Next round</h2>" + FCMFlair.nextTile({ iso: nxt.starts_at, kicker: (nxt.round ? "Round " + nxt.round : "Round"),
+        title: nxt.track ? (nxt.track.venue || "") + (nxt.track.layout ? " · " + nxt.track.layout : "") : (nxt.name || "Track to be announced"), sub: dateText(new Date(nxt.starts_at)) + " · " + timeText(new Date(nxt.starts_at), true) }) +
+        '<p style="margin:8px 0 0"><a href="#" data-go="calendar" style="color:var(--link)">Full calendar →</a></p>';
+    }
+    if (rows.length) h += '<h2 class="sn">' + FCMFlair.ico("standings", 18) + (c.completed ? "Final top three" : "Top three") + "</h2>" + FCMFlair.podium(rows.slice(0, 3)) + '<p style="margin:8px 0 0"><a href="#" data-go="standings" style="color:var(--link)">Full standings →</a></p>';
+    if (divs.length || builds.length) {
+      h += '<h2 class="sn">' + FCMFlair.ico("builds", 18) + "Cars</h2>";
+      if (divs.length) h += '<div class="facts cars">' + divs.map(function (d) { return "<div><b>" + esc(d.name) + "</b><span>" + (d.pi_limit ? "PI up to " + esc(d.pi_limit) : "") + ((d.cars || []).length ? (d.pi_limit ? " · " : "") + d.cars.length + (d.cars.length === 1 ? " car" : " cars") : "") + "</span></div>"; }).join("") + "</div>";
+      if (builds.length) h += '<ul class="ovb">' + builds.slice(0, 6).map(function (b) { return "<li><b>" + esc(b.name) + "</b>" + (b.car ? " · " + esc(b.car) : "") + (b.class ? " · " + esc(b.class) + (b.pi ? " " + esc(b.pi) : "") : "") + "</li>"; }).join("") + "</ul>" +
+        '<p style="margin:8px 0 0"><a href="#" data-go="builds" style="color:var(--link)">' + (builds.length > 6 ? "All " + builds.length + " builds" : "Build details") + " →</a></p>";
+    }
+    if (String(c.rules || "").trim()) h += '<p style="margin:14px 0 0"><a href="#" data-go="rules" style="color:var(--link)">Read the championship rules →</a></p>';
+    return h;
+  }
   var TABS = [["builds", "Car builds", buildsHtml], ["calendar", "Calendar", calendarHtml], ["results", "Results", resultsHtml], ["standings", "Standings", standingsHtml]];
 
   function showChampionship(c) {
@@ -132,13 +165,14 @@
     head([c.league, c.championship]);
     var sub = document.getElementById("sub");
     if (c.league_published) sub.innerHTML = '<a href="?l=' + encodeURIComponent(c.league_id) + '" style="color:var(--link)">← All ' + esc(c.league) + " championships</a>"; else sub.textContent = "";
-    var tabs = (String(c.rules || "").trim() ? [["rules", "Rules", rulesHtml]] : []).concat(TABS);
-    var want = qs.get("t"), cur = tabs.some(function (t) { return t[0] === want; }) ? want : (c.completed ? "standings" : "calendar");
+    var tabs = [["overview", "Overview", champOverviewHtml]].concat(String(c.rules || "").trim() ? [["rules", "Rules", rulesHtml]] : [], TABS);
+    var want = qs.get("t"), cur = tabs.some(function (t) { return t[0] === want; }) ? want : "overview";
     var champs = c.completed ? championsOf(c) : [];
     function draw() {
       out.innerHTML = (c.completed ? (champs.length ? '<div class="champion"><span class="trophy">' + TROPHY.replace(/width="\d+"/, 'width="34"').replace(/height="\d+"/, 'height="34"') + '</span><div><div class="kick">Champion' + (champs.length > 1 ? "s" : "") + '</div><div class="cname">' + champs.map(esc).join(" · ") + '</div><div class="muted">This championship has finished. The standings are final.</div></div></div>' : '<div class="notes" style="margin:0 0 12px"><span class="pill">Completed</span> This championship has finished. The standings are final.</div>') : "") + (c.description ? '<div class="notes" style="margin:0 0 12px"><b>Championship overview</b><br>' + esc(c.description) + "</div>" : "") +
         '<div class="row scrollrow" style="margin:0 0 12px" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === cur) + '"' + (t[0] === cur ? ' class="primary"' : "") + ">" + FCMFlair.ico(t[0]) + t[1] + "</button>"; }).join("") + '</div><div id="pane">' +
         tabs.filter(function (t) { return t[0] === cur; })[0][2](c) + "</div>";
+      out.querySelectorAll("[data-go]").forEach(function (a) { a.addEventListener("click", function (ev) { ev.preventDefault(); cur = a.dataset.go; try { var u = new URL(location.href); u.searchParams.set("t", cur); history.replaceState(null, "", u); } catch (e) {} draw(); window.scrollTo(0, 0); }); });
       out.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () {
         cur = b.dataset.tab; try { var u = new URL(location.href); u.searchParams.set("t", cur); history.replaceState(null, "", u); } catch (e) {} draw();
       }); });

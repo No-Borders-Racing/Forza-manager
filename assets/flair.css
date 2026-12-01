@@ -97,3 +97,14 @@ h2.sn .ico, h3.sec .ico { margin-right:9px; vertical-align:-3px; color:var(--acc
 .champion .kick { font:700 12px/1 var(--display); letter-spacing:.18em; text-transform:uppercase; color:var(--gold,#e6b422); }
 .champion .cname { font:700 28px/1.15 var(--display); text-transform:uppercase; margin:4px 0; }
 .pill.champ { background:var(--gold,#e6b422); color:#1a1405; }
+
+/* Championship overview tab */
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin:0 0 6px; }
+.facts > div { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:10px; padding:12px 14px; }
+.facts b { display:block; font:700 28px/1.1 var(--display); }
+.facts span { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
+.facts.cars b { font-size:18px; text-transform:uppercase; }
+.ovb { list-style:none; margin:10px 0 0; padding:0; }
+.ovb li { padding:8px 0; border-bottom:1px solid var(--line); }
+.champion > div:last-child { min-width:0; }
+.champion .cname { font-size:clamp(20px,6.2vw,28px); overflow-wrap:anywhere; }
