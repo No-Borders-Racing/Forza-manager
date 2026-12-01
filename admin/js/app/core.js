@@ -73,7 +73,7 @@ function numOrNull(v) { v = (v || "").trim(); return v === "" || !isFinite(Numbe
 function dbError(e) { return e && e.message ? e.message : "Something went wrong."; }
 var state = { user: null, admin: false, champs: [], sel: null };
 // A link from the public calendar: ?l=<league>&c=<championship>&s=<season> opens that season's setup after sign-in.
-(function () { try { var q = new URLSearchParams(location.search); if (q.get("v") || (q.get("l") && q.get("c"))) state.deep = { l: q.get("l"), c: q.get("c"), s: q.get("s"), v: q.get("v") }; } catch (e) {} })();
+(function () { try { var q = new URLSearchParams(location.search); if (q.get("v") || (q.get("l") && q.get("c"))) state.deep = { l: q.get("l"), c: q.get("c"), s: q.get("s"), v: q.get("v"), t: q.get("t"), r: q.get("r") }; } catch (e) {} })();
 function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 function copyBtnHtml(url) { return '<button type="button" data-copy="' + esc(url) + '">Copy link</button><a href="' + esc(url) + '" target="_blank" rel="noopener"><button type="button">Open</button></a>'; }

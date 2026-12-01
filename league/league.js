@@ -19,6 +19,15 @@
     bar.innerHTML = '<span class="pill">Admin</span><a class="btn primary" href="' + esc(href) + '">' + esc(label) + '</a>' + (more || []).map(function (m) { return '<a class="btn" href="' + esc(m[1]) + '">' + esc(m[0]) + "</a>"; }).join("");
     document.querySelector("main").insertBefore(bar, document.getElementById("ph"));
   }
+  // Admin shortcuts: signed-in league admins get "Edit" links that open exactly that screen in the manager.
+  var EDIT = null;
+  function edHref(q) { return "../admin/?l=" + encodeURIComponent(EDIT.l) + "&" + q; }
+  function edLink(label, q) { return EDIT ? '<a class="editlink" href="' + esc(edHref(q)) + '">' + FCMFlair.ico("edit", 14) + esc(label) + "</a>" : ""; }
+  function addEditBar(links) {
+    var pane = document.getElementById("pane"); if (!pane || !EDIT || !links.length) return;
+    var d = document.createElement("div"); d.className = "editbar"; d.innerHTML = links.map(function (x) { return edLink(x[0], x[1]); }).join("");
+    pane.insertBefore(d, pane.firstChild);
+  }
   function ms(n) { if (n == null) return ""; var m = Math.floor(n / 60000), s = (n % 60000) / 1000; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(3); }
   function roundTitle(r) {
     var t = r.track ? r.track.venue + (r.track.layout ? " · " + r.track.layout : "") : (r.name || "");
@@ -46,7 +55,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201f&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201g&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -69,7 +78,7 @@
   function raceTables(rs) {
     return rs.map(function (x, i) {
       var pl = x.results.some(function (y) { return y.places_gained != null; }); // only when places gained and lost were recorded for this race
-      return (rs.length > 1 ? '<div class="rtitle">' + esc(x.name || "Race " + (i + 1)) + "</div>" : "") +
+      return (rs.length > 1 ? '<div class="rtitle">' + esc(x.name || "Race " + (i + 1)) + "</div>" : "") + (EDIT && x.id ? '<div class="editbar">' + edLink("Edit these results", "c=" + encodeURIComponent(EDIT.c) + "&r=" + encodeURIComponent(x.id)) + "</div>" : "") +
         '<div class="wrapx"><table class="t"><thead><tr><th>Pos</th><th>Driver</th>' + (pl ? '<th title="Places gained or lost from the start">+/−</th>' : "") + '<th>Best lap</th><th>Pts</th></tr></thead><tbody>' +
         x.results.map(function (y) {
           return '<tr class="' + (y.position === 1 ? "top1" : "") + '"><td>' + (y.position != null ? y.position : "–") + "</td><td>" + esc(y.driver) + (y.status && y.status !== "finished" ? ' <span class="st">' + esc(y.status) + "</span>" : "") + (y.fastest_lap ? '<span class="fl" title="Fastest lap">FL</span>' : "") + "</td>" + (pl ? "<td>" + placesHtml(y.places_gained) + "</td>" : "") + "<td>" + esc(ms(y.best_lap_ms)) + "</td><td><b>" + (y.points == null ? "–" : esc(+y.points)) + "</b></td></tr>";
@@ -161,6 +170,7 @@
 
   function showChampionship(c) {
     FCMChrome.setLeague(c.league_id);
+    EDIT = c.can_edit ? { l: c.league_id, c: c.championship_id } : null;
     if (c.can_edit) adminBar("Edit championship", "../admin/?l=" + encodeURIComponent(c.league_id) + "&c=" + encodeURIComponent(c.championship_id), c.is_public);
     if (c.palette) document.documentElement.setAttribute("data-palette", c.palette);
     head([c.league, c.championship]);
@@ -173,6 +183,8 @@
       out.innerHTML = (c.completed ? (champs.length ? '<div class="champion"><span class="trophy">' + TROPHY.replace(/width="\d+"/, 'width="34"').replace(/height="\d+"/, 'height="34"') + '</span><div><div class="kick">Champion' + (champs.length > 1 ? "s" : "") + '</div><div class="cname">' + champs.map(esc).join(" · ") + '</div><div class="muted">This championship has finished. The standings are final.</div></div></div>' : '<div class="notes" style="margin:0 0 12px"><span class="pill">Completed</span> This championship has finished. The standings are final.</div>') : "") + (c.description ? '<div class="notes" style="margin:0 0 12px"><b>Championship overview</b><br>' + esc(c.description) + "</div>" : "") +
         '<div class="row scrollrow" style="margin:0 0 12px" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === cur) + '"' + (t[0] === cur ? ' class="primary"' : "") + ">" + FCMFlair.ico(t[0]) + t[1] + "</button>"; }).join("") + '</div><div id="pane">' +
         tabs.filter(function (t) { return t[0] === cur; })[0][2](c) + "</div>";
+      var CE = { overview: ["Edit championship settings", "settings"], rules: ["Edit the rules", "settings"], builds: ["Edit cars and builds", "cars"], calendar: ["Edit calendar and rounds", "seasons"], results: ["Enter or correct results", "results"], standings: ["Edit points and standings", "points"] }[cur];
+      if (CE) addEditBar([[CE[0], "c=" + encodeURIComponent(c.championship_id) + "&t=" + CE[1]]]);
       out.querySelectorAll("[data-go]").forEach(function (a) { a.addEventListener("click", function (ev) { ev.preventDefault(); cur = a.dataset.go; try { var u = new URL(location.href); u.searchParams.set("t", cur); history.replaceState(null, "", u); } catch (e) {} draw(); window.scrollTo(0, 0); }); });
       out.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () {
         cur = b.dataset.tab; try { var u = new URL(location.href); u.searchParams.set("t", cur); history.replaceState(null, "", u); } catch (e) {} draw();
@@ -279,6 +291,7 @@
   }
   function showLeague(l) {
     FCMChrome.setLeague(l.league_id);
+    EDIT = l.can_edit ? { l: l.league_id } : null;
     if (l.can_edit) adminBar("Edit league", "../admin/?l=" + encodeURIComponent(l.league_id) + "&v=league", l.is_public);
     if (l.palette) document.documentElement.setAttribute("data-palette", l.palette);
     head([l.league]);
@@ -290,6 +303,8 @@
       out.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () {
         cur = b.dataset.tab; try { var u = new URL(location.href); u.searchParams.set("t", cur); ["d", "a", "b", "sc"].forEach(function (k) { u.searchParams.delete(k); }); history.replaceState(null, "", u); } catch (e) {} draw();
       }); });
+      var LE = { overview: ["Edit the league page", "v=league"], championships: ["Manage championships", "v=champs"], calendar: ["Calendar and rounds", "v=champs"], results: ["Enter or correct results", "v=results"], standings: ["Manage championships", "v=champs"] }[cur];
+      if (LE) addEditBar([[LE[0], LE[1]]]);
       if (cur === "stats" && window.FCMStats) FCMStats.draw(document.getElementById("statsbox"), l, sb);
     }
     draw();

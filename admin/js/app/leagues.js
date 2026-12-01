@@ -14,7 +14,7 @@ function loadLeagues(pick) {
     var dp = state.deep; state.deep = null;
     // From the nav bar on a public page: ?v=home|champs|cars|tracks|results|league
     if (dp && dp.v && !dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} var VW = { home: renderHome, sharing: renderSharing, champs: loadChamps, cars: renderCars, tracks: renderTracks, results: goResults, league: renderLeague }; (VW[dp.v] || startView)(); return; }
-    if (dp && dp.l === cur.id && dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} openChamp(dp.c, dp.s ? { view: "season", sid: dp.s } : null); return; }
+    if (dp && dp.l === cur.id && dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} if (dp.t) state.wantTab = dp.t; openChamp(dp.c, dp.r ? { view: "race", rid: dp.r } : dp.s ? { view: "season", sid: dp.s } : null); return; }
     startView();
   });
 }
