@@ -46,7 +46,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201b&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -137,15 +137,16 @@
     var rank = 0, prev = null; rows.forEach(function (r, i) { var sig = [r.points, r.wins, r.pod].join("|"); if (sig !== prev) { rank = i + 1; prev = sig; } r.rank = rank; });
     var drivers = Object.keys(by).length, builds = c.builds || [], divs = c.divisions || [];
     var h = "";
-    if (c.description) h += '<div class="notes" style="margin:0 0 14px;white-space:pre-wrap">' + richText(String(c.description)) + "</div>";
     h += '<div class="facts">' +
       '<div><b>' + live.length + '</b><span>Rounds</span></div><div><b>' + done + '</b><span>Completed</span></div><div><b>' + drivers + '</b><span>Drivers</span></div>' +
       (builds.length ? '<div><b>' + builds.length + '</b><span>Car builds</span></div>' : "") + "</div>";
-    if (nxt && !c.completed) {
-      h += '<h2 class="sn">' + FCMFlair.ico("calendar", 18) + "Next round</h2>" + FCMFlair.nextTile({ iso: nxt.starts_at, kicker: (nxt.round ? "Round " + nxt.round : "Round"),
-        title: nxt.track ? (nxt.track.venue || "") + (nxt.track.layout ? " · " + nxt.track.layout : "") : (nxt.name || "Track to be announced"), sub: dateText(new Date(nxt.starts_at)) + " · " + timeText(new Date(nxt.starts_at), true) }) +
-        '<p style="margin:8px 0 0"><a href="#" data-go="calendar" style="color:var(--link)">Full calendar →</a></p>';
-    }
+    var comingUp = live.filter(function (r) { return r.starts_at && new Date(r.starts_at).getTime() >= now - 12 * 3600000; }).sort(function (x, y) { return new Date(x.starts_at) - new Date(y.starts_at); });
+    h += '<h2 class="sn">' + FCMFlair.ico("calendar", 18) + (comingUp.length ? "Next round" : "Calendar") + "</h2>";
+    if (nxt) h += FCMFlair.nextTile({ iso: nxt.starts_at, kicker: (nxt.round ? "Round " + nxt.round : "Round"),
+      title: nxt.track ? (nxt.track.venue || "") + (nxt.track.layout ? " · " + nxt.track.layout : "") : (nxt.name || "Track to be announced"), sub: dateText(new Date(nxt.starts_at)) + " · " + timeText(new Date(nxt.starts_at), true) });
+    else h += '<p class="msg">No upcoming rounds are scheduled.</p>';
+    if (comingUp.length > 1) h += '<ul class="ovb">' + comingUp.slice(1, 4).map(function (r) { var d = new Date(r.starts_at); return "<li><b>" + esc(r.round ? "Round " + r.round : "Round") + "</b> · " + esc(dateText(d)) + (r.track ? " · " + esc(r.track.venue || "") + (r.track.layout ? " · " + esc(r.track.layout) : "") : "") + "</li>"; }).join("") + "</ul>";
+    h += '<p style="margin:8px 0 0"><a href="#" data-go="calendar" style="color:var(--link)">Full calendar →</a></p>';
     if (rows.length) h += '<h2 class="sn">' + FCMFlair.ico("standings", 18) + (c.completed ? "Final top three" : "Top three") + "</h2>" + FCMFlair.podium(rows.slice(0, 3)) + '<p style="margin:8px 0 0"><a href="#" data-go="standings" style="color:var(--link)">Full standings →</a></p>';
     if (divs.length || builds.length) {
       h += '<h2 class="sn">' + FCMFlair.ico("builds", 18) + "Cars</h2>";
