@@ -180,6 +180,9 @@ details.grp .part { padding:6px 0 6px 6px; margin:0; }
 .seg .segb { font-family:var(--display); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
 button.btn.primary { box-shadow:0 2px 0 0 color-mix(in srgb, var(--accent) 55%, #000); font-family:var(--display); text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
 button.btn { transition:transform .1s, filter .15s; } button.btn:hover { filter:brightness(1.12); } button.btn:active { transform:translateY(1px); }
+input[type=text], input[type=number], select { box-sizing:border-box; }
+.two { gap:10px; align-items:end; }
+.cards .card .two .calc { box-sizing:border-box; min-height:38px; display:flex; align-items:center; padding:0 10px; background:var(--bg); border:1px dashed var(--line); border-radius:6px; }
 </style></head><body>
 <div class="wrap">
   <div class="card"><div class="bar"><div class="field"><label for="bname">Build name</label><input type="text" id="bname" maxlength="80" autocomplete="off" placeholder="For example Daytona Sport spec"></div>
@@ -648,4 +651,4 @@ function icon(name){return '<svg class="ic" viewBox="0 0 24 24" width="22" heigh
     }); });
   } else send({ fcm: "ready" });
 })();
-</script><div style="text-align:center;font-size:11px;opacity:.45;padding:6px 0 10px">Build sheet version 20261201l</div></body></html>
+</script><div style="text-align:center;font-size:11px;opacity:.45;padding:6px 0 10px">Build sheet version 20261201m</div></body></html>
