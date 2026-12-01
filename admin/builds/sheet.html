@@ -149,6 +149,38 @@ header.top #who a.btn, header.top #who button { white-space:nowrap; background:v
 html.pub .wrap { padding-bottom:56px; }
 @media (max-width:600px) { header.top h1 { flex:1 1 100%; font-size:17px; } }
 html.wait body { opacity:0; }
+/* Build sheet polish: matches the app's racing look (skewed accent marks, chequered divider, panelled sections) */
+.cards .card { position:relative; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px -16px rgba(0,0,0,.6); background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--panel)) 0, var(--panel) 120px); }
+.cards .card > .head { padding-bottom:12px; margin-bottom:4px; position:relative; }
+.cards .card > .head::after { content:""; position:absolute; left:0; right:0; bottom:0; height:6px; background:repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0/6px 6px; opacity:.35; }
+.cards .card > .head h2 { display:flex; align-items:center; gap:10px; font-size:24px; }
+.cards .card > .head h2::before { content:""; width:7px; height:26px; background:var(--accent); transform:skewX(-18deg); flex:none; }
+.cards .card > h3 { display:flex; align-items:center; gap:10px; margin:22px 0 8px; font-size:14px; letter-spacing:.12em; color:var(--ink); }
+.cards .card > h3::before { content:""; width:5px; height:15px; background:var(--accent); transform:skewX(-18deg); flex:none; }
+.cards .card > h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent); }
+.cards .card > .note.warn { background:color-mix(in srgb, var(--warn) 10%, transparent); border:1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-left:4px solid var(--warn); border-radius:6px; padding:8px 10px; max-width:none; }
+.cards .card > .graph { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; }
+.cards .card .field input, .cards .card .field select { transition:border-color .15s, box-shadow .15s; }
+.cards .card .field input:focus, .cards .card .field select:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.cards .card .calc { color:var(--accent); font:700 20px/1 var(--display); letter-spacing:.02em; }
+.cards .card .cls { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); transform:skewX(-8deg); box-shadow:0 3px 0 0 color-mix(in srgb, var(--accent) 50%, #000); }
+details.grp { background:var(--bg); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; transition:border-color .15s; }
+details.grp[open] { border-left-color:var(--accent); }
+details.grp > summary { list-style:none; min-height:36px; }
+details.grp > summary::-webkit-details-marker { display:none; }
+details.grp > summary::before { content:""; width:8px; height:8px; border-right:2px solid var(--accent); border-bottom:2px solid var(--accent); transform:rotate(-45deg); transition:transform .15s; flex:none; margin:0 2px; }
+details.grp[open] > summary::before { transform:rotate(45deg); }
+details.grp > summary .gn { font:700 19px/1.1 var(--display); text-transform:uppercase; letter-spacing:.03em; min-width:140px; }
+details.grp > summary .sub { padding:2px 8px; border:1px solid var(--line); border-radius:99px; font-size:12px; }
+details.grp[open] .part, details.grp .addpart { border-top:1px dashed var(--line); }
+details.grp .part { padding:6px 0 6px 6px; margin:0; }
+.part .n .ic { color:var(--accent); opacity:.85; }
+.part.na .n .ic { color:var(--muted); }
+.part select { border-left:3px solid var(--line); }
+.bar { padding-bottom:2px; }
+.seg .segb { font-family:var(--display); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+button.btn.primary { box-shadow:0 2px 0 0 color-mix(in srgb, var(--accent) 55%, #000); font-family:var(--display); text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
+button.btn { transition:transform .1s, filter .15s; } button.btn:hover { filter:brightness(1.12); } button.btn:active { transform:translateY(1px); }
 </style></head><body>
 <div class="wrap">
   <div class="card"><div class="bar"><div class="field"><label for="bname">Build name</label><input type="text" id="bname" maxlength="80" autocomplete="off" placeholder="For example Daytona Sport spec"></div>
@@ -617,4 +649,4 @@ function icon(name){return '<svg class="ic" viewBox="0 0 24 24" width="22" heigh
     }); });
   } else send({ fcm: "ready" });
 })();
-</script><div style="text-align:center;font-size:11px;opacity:.45;padding:6px 0 10px">Build sheet version 20261201j</div></body></html>
+</script><div style="text-align:center;font-size:11px;opacity:.45;padding:6px 0 10px">Build sheet version 20261201k</div></body></html>
