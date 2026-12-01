@@ -66,7 +66,7 @@
     return out;
   }
 
-  var BTN = 'class="btn"', card = function (h, t) { return '<div class="card" style="margin:12px 0">' + (t ? "<h2>" + esc(t) + "</h2>" : "") + h + "</div>"; };
+  var card = function (h, t) { return '<div class="card" style="margin:12px 0">' + (t ? "<h2>" + esc(t) + "</h2>" : "") + h + "</div>"; };
 
   function draw(box, l, sb) {
     var st = { view: "table", scope: "", sort: "pts", dir: -1, driver: "", a: "", b: "", all: false }, M = null;

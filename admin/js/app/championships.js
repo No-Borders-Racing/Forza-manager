@@ -288,10 +288,6 @@ function bindAll() {
   on("[data-rup]", function (b) { stepRound(b.dataset.rup, -1); });
   on("[data-rdn]", function (b) { stepRound(b.dataset.rdn, 1); });
   on("[data-bye]", function (b) { byeWeek(b.dataset.bye); });
-  on("[data-cpcopy]", function (b) {
-    var inp = $("#cpl-" + b.dataset.cpcopy), m = $("#cpm-" + b.dataset.cpcopy); inp.select();
-    copyText(inp.value, function (ok) { msg(m, ok ? "Link copied." : "Press Ctrl+C to copy the selected link.", ok ? "ok" : ""); });
-  });
   on("[data-sd]", function (b) { del("seasons", b.dataset.sd, b); });
   on("[data-gp]", function (b) { previewRounds(b.dataset.gp); });
   on("[data-gc]", function (b) { createRounds(b.dataset.gc); });

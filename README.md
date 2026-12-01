@@ -1,6 +1,6 @@
 # Forza Championship Manager
 
-A league manager for Forza Motorsport (2023). League admins build the data (championships, seasons, rounds, cars, builds, results) in the admin app. Everyone else sees the finished result on public pages: a league home page, a page per championship, season calendars and car build sheets.
+A league manager for Forza Motorsport (2023). League admins build the data (championships, seasons, rounds, cars, builds, results) in the admin app. Everyone else sees the finished result on public pages: a league home page, a page per championship and car build sheets.
 
 Live site: https://no-borders-racing.github.io/Forza-manager/ (admin at `/admin/`).
 
@@ -16,10 +16,9 @@ Live site: https://no-borders-racing.github.io/Forza-manager/ (admin at `/admin/
 | --- | --- |
 | `admin/` | The manager app: `index.html`, `js/app/` (the app, one file per section: core, nav, auth, leagues, home, sharing, leaguesettings, drivers, championships, schedule, seasons, rounds, points, cars, tracks, results, main; they share one global scope and load in the order listed in `index.html`), `js/schedule.js` and `js/tz.js` (round generation and time zones), `builds/sheet.html` (the custom build sheet; also the public build page when opened with `?pub=<id>`). |
 | `league/` | Public league page (`?l=<league id>`) and public championship page (`?c=<championship id>`). |
-| `calendar/` | Public season calendar (`?s=<season id>`). |
 | `assets/` | `app.css` (the one stylesheet for the admin and every public page), `public.css`, `chrome.js` (top bar, nav bar and footer on public pages), `public.js` (helpers shared by the public pages), `menu.js` (the hamburger menu), `og.png` (social preview image). |
 | `results/engine.js` | The scoring engine. Points are worked out in application code and stored on each result. |
-| `supabase/` | `schema.sql` (the full schema, for a fresh project), `migrations/` (001 to 038, each change in order, for an existing project), `points_library.sql` (real-world points tables, run once after the schema). |
+| `supabase/` | `schema.sql` (the full schema, for a fresh project), `migrations/` (001 to 045, each change in order, for an existing project), `points_library.sql` (real-world points tables, run once after the schema). |
 
 ## How it fits together
 
@@ -27,9 +26,9 @@ Live site: https://no-borders-racing.github.io/Forza-manager/ (admin at `/admin/
 
 **Roles.** Site owners (rows in `admins`) create and delete leagues and logins and maintain the shared car and track lists. League admins (`league_admins`) manage their own league. A new login can be created from the app, with a username instead of an email and a forced password change on first sign-in.
 
-**Overviews.** A league and each championship have an overview text, shown at the top of the public league page, championship page and season calendar (migration 037).
+**Overviews.** A league and each championship have an overview text, shown at the top of the public league page, and championship page (migration 037).
 
-**Public pages.** Everything is Public by default. A "Who can view?" setting (Public or Admin only) on a league page, championship page or season calendar controls what visitors see. Build sheets are always public by link (migration 038), with a Share button for social apps. Anonymous visitors cannot read any table directly: they call `security definer` functions (`public_league`, `public_championship`, `public_calendar`, `public_build`) that return exactly what a page shows, and only when that item is Public. Driver gamertags are never exposed, only display names. Signed-in admins see the app's nav bar on every public page. Admins land on the manager Home (quick actions and the next race, with the latest results and standings in a sidebar); the public league page uses the same two-column layout and opens from the "View league page" button. Who can view each page, with its share link, is under League settings > Sharing.
+**Public pages.** Everything is Public by default. A "Who can view?" setting (Public or Admin only) on a league page or championship page controls what visitors see. Build sheets are always public by link (migration 038), with a Share button for social apps. Anonymous visitors cannot read any table directly: they call `security definer` functions (`public_league`, `public_championship`, `public_build`) that return exactly what a page shows, and only when that item is Public. Driver gamertags are never exposed, only display names. Signed-in admins see the app's nav bar on every public page. Admins land on the manager Home (quick actions and the next race, with the latest results and standings in a sidebar); the public league page uses the same two-column layout and opens from the "View league page" button. Who can view each page, with its share link, is under League settings > Sharing.
 
 **Owner Admin page.** The site owner (the account in `owners`) gets an Admin button in the menu with three tabs: Site overview (per league: admins, championships, drivers, results, last activity; counts only, no names or emails), Admins and logins (the same tools as League settings, for any league), and Health and usage (database size against the 500 MB free limit with an 80% warning, row counts, and a "Run a test" for the screenshot reader). Data comes from `owner_site_overview()` and `owner_db_stats()` (migration 035), both refused for anyone but the owner.
 

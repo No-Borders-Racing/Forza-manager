@@ -9,11 +9,9 @@ function renderSharing() {
   bindNav();
   sb.from("championships").select("*").eq("league_id", lg.id).order("created_at", { ascending: false }).then(function (cr) {
     if (cr.error) { $("#hm").innerHTML = '<span class="err">' + esc(dbError(cr.error)) + "</span>"; return; }
-    var champs = cr.data || [], cids = champs.map(function (c) { return c.id; });
-    (cids.length ? sb.from("seasons").select("*").in("championship_id", cids) : Promise.resolve({ data: [] })).then(function (sr) {
-      var seasons = sr.data || [], champOf = {}; champs.forEach(function (c) { champOf[c.id] = c; });
-      drawSharing({ champs: champs, seasons: seasons, champOf: champOf });
-    });
+    var champs = cr.data || [];
+    var champOf = {}; champs.forEach(function (c) { champOf[c.id] = c; });
+    drawSharing({ champs: champs, champOf: champOf });
   });
 }
 function drawSharing(d) {
@@ -23,7 +21,6 @@ function drawSharing(d) {
   };
   rows.push(pub(!!lg.page_published, pageLink("l", lg.id), "League page", "league"));
   d.champs.forEach(function (c) { rows.push(pub(!!c.page_published, pageLink("c", c.id), c.name + " page", "champ", c.id)); });
-  d.seasons.forEach(function (x) { var c = d.champOf[x.championship_id]; rows.push(pub(!!x.calendar_published, calendarLink(x.id), (c ? c.name + " · " : "") + x.name + " calendar", "champ", x.championship_id)); });
   var h = '<p class="muted" style="margin:0 0 8px">Who can view each page, with its link to share.</p>' + rows.join("");
   box.className = ""; box.innerHTML = h;
   box.querySelectorAll("[data-hgo]").forEach(function (b) { b.addEventListener("click", function () {
@@ -63,31 +60,9 @@ function setPagePublished(kind, on) {
 document.addEventListener("change", function (e) {
   var t = e.target; if (!t || !t.dataset) return;
   if (t.dataset.pgsel) setPagePublished(t.dataset.pgsel, t.value === "public");
-  else if (t.dataset.cpsel) setCalendarPublished(t.dataset.cpsel, t.value === "public");
 });
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-pgcopy]"); if (!b) return;
   var inp = $("#pgl-" + b.dataset.pgcopy), m = $("#pgm-" + b.dataset.pgcopy); inp.select();
   copyText(inp.value, function (ok) { msg(m, ok ? "Link copied." : "Press Ctrl+C to copy the selected link.", ok ? "ok" : ""); });
 });
-/* ---------- seasons ---------- */
-function calendarLink(sid) { return new URL("../calendar/?s=" + encodeURIComponent(sid), location.href).href; }
-function calendarPublishHtml(s) {
-  var on = !!s.calendar_published, h = '<div style="margin:12px 0 4px">' + whoSelHtml("cpsel", s.id, on);
-  if (on) {
-    h += '<div class="row" style="align-items:center;margin-top:8px"><input readonly id="cpl-' + s.id + '" value="' + esc(calendarLink(s.id)) + '" style="flex:1 1 260px" aria-label="Calendar link">' +
-      '<button type="button" data-cpcopy="' + s.id + '">Copy link</button><a href="' + esc(calendarLink(s.id)) + '" target="_blank" rel="noopener"><button type="button">Open</button></a></div>' +
-      '<p class="muted" style="margin:6px 0 0">Anyone with the link can see this season\'s rounds, dates (in their own time zone), tracks, races and notes. It updates as you edit.</p>';
-  } else {
-    h += '<p class="muted" style="margin:8px 0 0">Only league admins who are signed in can open this calendar.</p>';
-  }
-  return h + '<div class="msg" id="cpm-' + s.id + '"></div></div>';
-}
-function setCalendarPublished(sid, on) {
-  var m = $("#cpm-" + sid);
-  sb.from("seasons").update({ calendar_published: on }).eq("id", sid).then(function (r) {
-    if (r.error) { msg(m, dbError(r.error) + (/calendar_published|schema cache/i.test(r.error.message || "") ? " (has migration 030 been run?)" : ""), "err"); return; }
-    openChamp(state.sel.champ.id);
-    setTimeout(function () { var mm = $("#cpm-" + sid); if (mm) msg(mm, on ? "Anyone with the link can view this calendar." : "Only admins can view this calendar now.", "ok"); }, 600);
-  });
-}
