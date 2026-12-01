@@ -55,7 +55,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201i&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261201j&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -290,7 +290,7 @@
   }
   function showLeague(l) {
     EDIT = l.can_edit ? { l: l.league_id } : null;
-    if (l.can_edit) { var AL = "../admin/?l=" + encodeURIComponent(l.league_id) + "&v="; adminBar("Enter results", AL + "results", true, [["Calendar and rounds", AL + "cal"], ["Cars", AL + "cars"], ["New championship", AL + "newchamp"], ["Track guide", AL + "tracks"], ["League settings", AL + "league"]]); }
+    if (l.can_edit) { var AL = "../admin/?l=" + encodeURIComponent(l.league_id) + "&v="; adminBar("Enter results", AL + "results", true, [["Calendar and rounds", AL + "cal"], ["Cars", AL + "cars"], ["New championship", AL + "newchamp"], ["League settings", AL + "league"]]); }
     if (l.palette) document.documentElement.setAttribute("data-palette", l.palette);
     head([l.league]);
     document.getElementById("sub").textContent = l.tagline || "";

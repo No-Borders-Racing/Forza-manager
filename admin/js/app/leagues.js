@@ -12,8 +12,8 @@ function loadLeagues(pick) {
     if (state.league && state.league.id !== cur.id) state.lastChamp = null;
     state.league = cur; applyPalette(cur.palette || ""); lsSet("fcm.league", cur.id);
     var dp = state.deep; state.deep = null;
-    // From the nav bar on a public page: ?v=home|champs|cars|tracks|results|league
-    if (dp && dp.v && !dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} var VW = { home: renderHome, cal: goCalendar, newchamp: function () { state.focusNew = true; loadChamps(); }, sharing: renderSharing, champs: loadChamps, cars: renderCars, tracks: renderTracks, results: goResults, league: renderLeague }; (VW[dp.v] || startView)(); return; }
+    // From the nav bar on a public page: ?v=home|champs|cars|results|league
+    if (dp && dp.v && !dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} var VW = { home: renderHome, cal: goCalendar, newchamp: function () { state.focusNew = true; loadChamps(); }, sharing: renderSharing, champs: loadChamps, cars: renderCars, results: goResults, league: renderLeague }; (VW[dp.v] || startView)(); return; }
     if (dp && dp.l === cur.id && dp.c) { try { history.replaceState(null, "", location.pathname); } catch (e) {} if (dp.t) state.wantTab = dp.t; openChamp(dp.c, dp.r ? { view: "race", rid: dp.r } : dp.s ? { view: "season", sid: dp.s } : null); return; }
     startView();
   });
