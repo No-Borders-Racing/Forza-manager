@@ -191,7 +191,11 @@ function saveSeason(id) {
   var m = $("#sm-" + id), name = $("#sn-" + id).value.trim();
   if (!name) { msg(m, "The name cannot be blank.", "err"); return; }
   var old = state.sel.seasons.filter(function (x) { return x.id === id; })[0] || {}, ns = nul($("#ss-" + id).value);
-  var delta = old.starts_on && ns && old.starts_on !== ns ? Math.round((Date.parse(ns + "T00:00:00Z") - Date.parse(old.starts_on + "T00:00:00Z")) / 86400000) : 0;
+  /* The rounds follow the start date: the first round moves to the new date and every other round moves by the same number of days (not measured from the old saved start, which can disagree with the real first round). */
+  var sEvents = state.sel.events.filter(function (e) { return e.season_id === id; });
+  var localDates = sEvents.map(function (e) { return e.starts_at && e.timezone ? TZ.localText(Date.parse(e.starts_at), e.timezone).date : (e.occurrence_date || null); }).filter(Boolean).sort();
+  var firstDate = localDates[0] || old.starts_on || null, lastDate = localDates[localDates.length - 1] || null;
+  var delta = firstDate && ns && firstDate !== ns ? Math.round((Date.parse(ns + "T00:00:00Z") - Date.parse(firstDate + "T00:00:00Z")) / 86400000) : 0;
   var moves = [];
   if (delta) {
     var bad = null;
@@ -215,8 +219,8 @@ function saveSeason(id) {
   }
   // The end date moves with the start date; if it would land before the start (or there are no rounds to move) it is cleared, and is set again when rounds are added.
   var upd = { name: name, starts_on: ns };
-  if (old.ends_on) {
-    var ne = delta ? shiftDate(old.ends_on, delta) : old.ends_on;
+  if (old.ends_on || lastDate) {
+    var ne = lastDate ? shiftDate(lastDate, delta) : (delta ? shiftDate(old.ends_on, delta) : old.ends_on);
     upd.ends_on = ns && ne < ns ? null : ne;
   }
   sb.from("seasons").update(upd).eq("id", id).then(function (r) {
