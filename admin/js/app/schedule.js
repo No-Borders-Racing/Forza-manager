@@ -191,47 +191,53 @@ function saveSeason(id) {
   var m = $("#sm-" + id), name = $("#sn-" + id).value.trim();
   if (!name) { msg(m, "The name cannot be blank.", "err"); return; }
   var old = state.sel.seasons.filter(function (x) { return x.id === id; })[0] || {}, ns = nul($("#ss-" + id).value);
-  /* The rounds follow the start date: the first round moves to the new date and every other round moves by the same number of days (not measured from the old saved start, which can disagree with the real first round). */
-  var sEvents = state.sel.events.filter(function (e) { return e.season_id === id; });
-  var localDates = sEvents.map(function (e) { return e.starts_at && e.timezone ? TZ.localText(Date.parse(e.starts_at), e.timezone).date : (e.occurrence_date || null); }).filter(Boolean).sort();
-  var firstDate = localDates[0] || old.starts_on || null, lastDate = localDates[localDates.length - 1] || null;
-  var delta = firstDate && ns && firstDate !== ns ? Math.round((Date.parse(ns + "T00:00:00Z") - Date.parse(firstDate + "T00:00:00Z")) / 86400000) : 0;
-  var moves = [];
-  if (delta) {
-    var bad = null;
-    state.sel.events.filter(function (e) { return e.season_id === id; }).forEach(function (e) {
-      var upd = {};
+  /* Rounds are laid out from the start date by the season's schedule (frequency and times), in round-number order: Round 1 on the start date, then each following round. */
+  var evs = state.sel.events.filter(function (e) { return e.season_id === id; }).sort(function (a, b) { return (a.round_number || 9999) - (b.round_number || 9999) || String(a.starts_at || "~").localeCompare(String(b.starts_at || "~")); });
+  function localDate(e) { return e.starts_at && e.timezone ? TZ.localText(Date.parse(e.starts_at), e.timezone).date : (e.occurrence_date || null); }
+  var cur = evs.map(localDate), firstDate = cur[0] || null;
+  var inOrder = cur.every(function (d, i) { return !i || !d || !cur[i - 1] || cur[i - 1] <= d; });
+  var ser = seriesFor(id), moves = [], newDates = null, bad = null;
+  if (ns && evs.length && (ns !== firstDate || !inOrder)) {
+    if (ser) {
+      var g = SCH.generate({ start: ns, count: evs.length, pattern: ser.pattern, monthlyMode: ser.monthly_mode, intervalCount: ser.interval_count, intervalUnit: ser.interval_unit });
+      if (g.error) { msg(m, g.error, "err"); return; }
+      newDates = g.dates;
+    } else {
+      var delta = firstDate ? Math.round((Date.parse(ns + "T00:00:00Z") - Date.parse(firstDate + "T00:00:00Z")) / 86400000) : 0;
+      newDates = cur.map(function (d) { return d ? shiftDate(d, delta) : null; });
+    }
+    evs.forEach(function (e, i) {
+      var nd = newDates[i], upd = {};
+      if (!nd) return;
       if (e.starts_at && e.timezone) {
-        var a = TZ.localText(Date.parse(e.starts_at), e.timezone), r = TZ.zonedToInstant(shiftDate(a.date, delta), a.time, e.timezone);
-        if (r.error) { bad = bad || (roundLabel(e) + " (" + shiftDate(a.date, delta) + " " + a.time + ")"); return; }
+        var a = TZ.localText(Date.parse(e.starts_at), e.timezone), r = TZ.zonedToInstant(nd, a.time, e.timezone);
+        if (r.error) { bad = bad || (roundLabel(e) + " (" + nd + " " + a.time + ")"); return; }
         upd.starts_at = r.instant;
-        if (e.original_starts_at && !e.is_override) upd.original_starts_at = r.instant;
         if (e.lobby_opens_at) {
-          var lb = TZ.localText(Date.parse(e.lobby_opens_at), e.timezone), lr = TZ.zonedToInstant(shiftDate(lb.date, delta), lb.time, e.timezone);
+          var lb = TZ.localText(Date.parse(e.lobby_opens_at), e.timezone), lr = TZ.zonedToInstant(nd, lb.time, e.timezone);
           if (lr.error) { bad = bad || (roundLabel(e) + " lobby"); return; }
           upd.lobby_opens_at = lr.instant;
         }
+        if (e.series_id) { upd.original_starts_at = r.instant; upd.is_override = false; }
       }
-      if (e.occurrence_date) upd.occurrence_date = shiftDate(e.occurrence_date, delta);
-      if (Object.keys(upd).length) moves.push({ id: e.id, upd: upd });
+      if (e.occurrence_date !== undefined && e.series_id) upd.occurrence_date = nd;
+      moves.push({ id: e.id, upd: upd });
     });
-    if (bad) { msg(m, "Nothing was changed. " + bad + " would land on a time that does not exist or happens twice because the clocks change. Move that round by hand first, or pick a different start date.", "err"); return; }
+    if (bad) { msg(m, "Nothing was changed. " + bad + " would land on a time that does not exist or happens twice because the clocks change. Pick a different start date.", "err"); return; }
   }
-  // The end date moves with the start date; if it would land before the start (or there are no rounds to move) it is cleared, and is set again when rounds are added.
   var upd = { name: name, starts_on: ns };
-  if (old.ends_on || lastDate) {
-    var ne = lastDate ? shiftDate(lastDate, delta) : (delta ? shiftDate(old.ends_on, delta) : old.ends_on);
-    upd.ends_on = ns && ne < ns ? null : ne;
-  }
+  if (newDates) { var dated = newDates.filter(Boolean); upd.ends_on = dated.length ? dated[dated.length - 1] : old.ends_on || null; }
   sb.from("seasons").update(upd).eq("id", id).then(function (r) {
     if (r.error) { msg(m, dbError(r.error), "err"); return; }
-    Promise.all(moves.map(function (x) { return sb.from("events").update(x.upd).eq("id", x.id); })).then(function (rs) {
+    var all = moves.map(function (x) { return sb.from("events").update(x.upd).eq("id", x.id); });
+    if (ser && newDates && ns && ser.first_local_date !== ns) all.push(sb.from("event_series").update({ first_local_date: ns }).eq("id", ser.id));
+    Promise.all(all).then(function (rs) {
       var e2 = rs.filter(function (x) { return x.error; })[0];
       openChamp(state.sel.champ.id);
       setTimeout(function () {
         var mm = $("#sm-" + id); if (!mm) return;
         if (e2) msg(mm, "The season was saved, but some rounds could not be moved: " + dbError(e2.error), "err");
-        else if (moves.length) msg(mm, "Saved. " + moves.length + " round" + (moves.length === 1 ? "" : "s") + " moved " + Math.abs(delta) + " day" + (Math.abs(delta) === 1 ? "" : "s") + (delta < 0 ? " earlier" : " later") + ".", "ok");
+        else if (moves.length) msg(mm, "Saved. " + moves.length + " round" + (moves.length === 1 ? "" : "s") + " re-dated from " + ns + (ser ? " by the season's schedule." : "."), "ok");
       }, 600);
     });
   });
