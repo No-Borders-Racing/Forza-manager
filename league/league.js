@@ -37,7 +37,7 @@
 
   /* ----- tabs ----- */
   function divisionHtml(d) {
-    var parts = d.parts || {}, names = Object.keys(parts), h = '<div class="dv"><h2>' + esc(d.name) + "</h2>";
+    var parts = d.parts || {}, det = parts._detail || {}, names = Object.keys(parts).filter(function (n) { return n !== "_detail"; }), h = '<div class="dv"><h2>' + esc(d.name) + "</h2>";
     var cars = d.cars || [];
     h += '<p class="sub">' + (d.pi_limit ? '<span class="pill">PI limit ' + esc(d.pi_limit) + "</span> " : "") + cars.length + " eligible car" + (cars.length === 1 ? "" : "s") + "</p>";
     var rules = []; if (d.min_weight_lb) rules.push("Minimum weight " + d.min_weight_lb + " lb");
@@ -46,7 +46,7 @@
     var req = names.filter(function (n) { return parts[n] && parts[n] !== "Stock" && parts[n] !== "Open"; });
     if (rules.length) h += "<h3>Restrictions</h3><ul class=\"ck\">" + rules.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     if (stock.length) h += "<h3>Not allowed (stock only)</h3><ul class=\"ck\">" + stock.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-    if (req.length) h += "<h3>Required upgrades</h3><ul class=\"ck\">" + req.map(function (x) { return "<li>" + esc(parts[x] + " " + x) + "</li>"; }).join("") + "</ul>";
+    if (req.length) h += "<h3>Required upgrades</h3><ul class=\"ck\">" + req.map(function (x) { return "<li>" + esc(parts[x] + " " + x + (det[x] ? " (" + det[x] + ")" : "")) + "</li>"; }).join("") + "</ul>";
     if (cars.length) h += "<h3>Eligible cars</h3><ul class=\"dvc\">" + cars.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     return h + "</div>";
   }
@@ -55,7 +55,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261206b&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261206c&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {

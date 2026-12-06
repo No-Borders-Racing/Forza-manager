@@ -134,3 +134,19 @@ table.t tbody tr:nth-child(even) td, table.zebra tbody tr:nth-child(even) td { b
 .spin { flex:none; width:20px; height:20px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:fcmspin .9s linear infinite; }
 @keyframes fcmspin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration:3s; } }
+
+/* Division build requirements: same look as the build sheet's parts list */
+#dparts details.grp { background:var(--bg); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; transition:border-color .15s; }
+#dparts details.grp[open] { border-left-color:var(--accent); }
+#dparts details.grp > summary { list-style:none; display:flex; gap:10px; align-items:center; cursor:pointer; flex-wrap:wrap; min-height:36px; }
+#dparts details.grp > summary::-webkit-details-marker { display:none; }
+#dparts details.grp > summary::before { content:""; width:8px; height:8px; border-right:2px solid var(--accent); border-bottom:2px solid var(--accent); transform:rotate(-45deg); transition:transform .15s; flex:none; margin:0 2px; }
+#dparts details.grp[open] > summary::before { transform:rotate(45deg); }
+#dparts .gn { font-family:var(--display); font-weight:700; font-size:19px; line-height:1.1; text-transform:uppercase; letter-spacing:.03em; min-width:140px; }
+#dparts summary .sub { padding:2px 8px; border:1px solid var(--line); border-radius:99px; font-size:12px; color:var(--muted); }
+#dparts .dpart { align-items:center; justify-content:space-between; gap:8px; padding:6px 0 6px 6px; border-top:1px dashed var(--line); }
+#dparts .dpart .n { display:flex; align-items:center; gap:8px; font-size:14px; }
+#dparts .dpart .ic { width:22px; height:22px; flex:none; color:var(--accent); opacity:.85; }
+#dparts .dlev { gap:4px; }
+#dparts .dlev button { padding:4px 10px; }
+#dparts .dwid { width:110px; padding:4px 8px; }

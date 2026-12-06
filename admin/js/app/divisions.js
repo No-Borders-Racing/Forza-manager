@@ -12,7 +12,19 @@ var DIV_GROUPS = [
   ["Aero and Appearance", ["Rear Wing", "Front Bumper", "Rear Bumper", "Hood"]],
   ["Conversion", ["Engine Swap", "Drivetrain Swap", "Aspiration Conversion"]]
 ];
-var DIV_LEVELS = ["Open", "Stock", "Street", "Sport", "Race"];
+/* The levels a requirement can name for each part: the same choices the build sheet offers for that part (Open = drivers decide). */
+var DIV_WIDTHS = ["Front Tire Width", "Rear Tire Width"]; /* an upgraded width also records the width asked for, kept under parts._detail */
+var DIV_WEIGHTS = ["Extra light", "Light", "Medium", "Heavy", "Extra heavy"]; /* installed ballast records its weight the same way */
+var DIV_CONVERSION = ["Engine Swap", "Drivetrain Swap", "Aspiration Conversion"];
+function divLevels(part) {
+  var o = {
+    "Front Tire Width": ["Stock", "Upgraded"], "Rear Tire Width": ["Stock", "Upgraded"],
+    "Restrictor Plate": ["Restricted", "Stock", "Increased"], "Ballast": ["Stock", "Installed"],
+    "Tire Compound": ["Stock", "Street", "Sport", "Race", "Drag"], "Spring and Dampers": ["Stock", "Street", "Sport", "Race", "Drag"]
+  }[part];
+  if (!o) o = DIV_CONVERSION.indexOf(part) >= 0 ? ["Stock", "Upgraded"] : ["Stock", "Street", "Sport", "Race"];
+  return ["Open"].concat(o);
+}
 var DIV_CARS_SHOWN = 40;
 state.divs = state.divs || [];
 state.vf = state.vf || freshCarFilter();
@@ -151,22 +163,34 @@ function drawDivParts() {
   var open = {}; box.querySelectorAll("details").forEach(function (d) { open[d.dataset.g] = d.open; });
   box.innerHTML = DIV_GROUPS.map(function (g) {
     var set = g[1].filter(function (p) { return E.parts[p] && E.parts[p] !== "Open"; }).length;
-    return '<details class="grp" data-g="' + esc(g[0]) + '"' + (open[g[0]] ? " open" : "") + '><summary style="cursor:pointer;padding:8px 0;display:flex;justify-content:space-between;gap:10px"><b>' + esc(g[0]) + '</b><span class="muted">' + (set ? set + " set" : "all open") + "</span></summary>" +
+    return '<details class="grp" data-g="' + esc(g[0]) + '"' + (open[g[0]] ? " open" : "") + '><summary><span class="gn">' + esc(g[0]) + '</span><span class="sub">' + (set ? set + " set" : "all open") + "</span></summary>" +
       g[1].map(function (p) {
-        return '<div class="row" style="align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>' + esc(p) + '</span><span class="row" style="gap:4px" role="group" aria-label="' + esc(p) + '">' +
-          DIV_LEVELS.map(function (l) { var on = (E.parts[p] || "Open") === l; return '<button type="button" data-part="' + esc(p) + '" data-level="' + l + '" aria-pressed="' + on + '" class="' + (on ? "primary" : "") + '" style="padding:4px 10px">' + l + "</button>"; }).join("") + "</span></div>";
+        return '<div class="row dpart"><span class="n">' + icon(p) + "<span>" + esc(p) + "</span></span>" + '<span class="row dlev" role="group" aria-label="' + esc(p) + '">' + (function () {
+          var cur = (E.parts._detail || {})[p] || "";
+          if (DIV_WIDTHS.indexOf(p) >= 0 && E.parts[p] === "Upgraded") return '<input type="text" class="dwid" data-wid="' + esc(p) + '" value="' + esc(cur) + '" placeholder="Width" maxlength="80" aria-label="' + esc(p) + ' required width" autocomplete="off">';
+          if (p === "Ballast" && E.parts[p] === "Installed") return '<select class="dwid" data-wid="' + esc(p) + '" aria-label="Ballast weight"><option value="">Weight</option>' + DIV_WEIGHTS.map(function (w) { return '<option' + (w === cur ? " selected" : "") + ">" + w + "</option>"; }).join("") + "</select>";
+          return "";
+        })() +
+          (function (ls) { var cur = E.parts[p]; if (cur && ls.indexOf(cur) < 0) ls = ls.concat([cur]); return ls; })(divLevels(p)).map(function (l) { var on = (E.parts[p] || "Open") === l; return '<button type="button" data-part="' + esc(p) + '" data-level="' + l + '" aria-pressed="' + on + '" class="' + (on ? "primary" : "") + '">' + l + "</button>"; }).join("") + "</span></div>";
       }).join("") + "</details>";
   }).join("");
   box.querySelectorAll("[data-part]").forEach(function (b) { b.addEventListener("click", function () {
-    if (b.dataset.level === "Open") delete E.parts[b.dataset.part]; else E.parts[b.dataset.part] = b.dataset.level;
+    var pn = b.dataset.part;
+    if (b.dataset.level === "Open") delete E.parts[pn]; else E.parts[pn] = b.dataset.level;
+    if (E.parts[pn] !== "Upgraded" && E.parts[pn] !== "Installed" && E.parts._detail) delete E.parts._detail[pn];
     E.dirty = true; drawDivParts();
+  }); });
+  box.querySelectorAll("[data-wid]").forEach(function (i) { i.addEventListener(i.tagName === "SELECT" ? "change" : "input", function () {
+    E.parts._detail = E.parts._detail || {}; E.parts._detail[i.dataset.wid] = i.value; E.dirty = true;
   }); });
 }
 function saveDivision() {
   var E = state.dedit, name = $("#dname").value.trim(), out = $("#dmsg");
   if (!name) { msg(out, "Give the division a name first.", "err"); return; }
   E.name = name; E.pi = $("#dpi").value.trim(); E.rules = $("#drules").value.trim();
-  var row = { name: name, pi_limit: E.pi || null, other_rules: E.rules || null, parts: E.parts };
+  var det = {}; Object.keys(E.parts._detail || {}).forEach(function (k) { var v = String(E.parts._detail[k] || "").trim(); if (v && (E.parts[k] === "Upgraded" || E.parts[k] === "Installed")) det[k] = v; });
+  var parts = Object.assign({}, E.parts); delete parts._detail; if (Object.keys(det).length) parts._detail = det;
+  var row = { name: name, pi_limit: E.pi || null, other_rules: E.rules || null, parts: parts };
   $("#dsave").disabled = true; msg(out, "Saving…");
   var q = E.id ? sb.from("divisions").update(row).eq("id", E.id).select("id").single() : sb.from("divisions").insert(Object.assign({ league_id: state.league.id }, row)).select("id").single();
   q.then(function (r) {
