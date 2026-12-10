@@ -76,9 +76,12 @@ function loadChampCarOpts(cid, done) {
 }
 function openChamp(id, nav) {
   var prev = state.sel && state.sel.champ.id === id ? state.nav : null;
+  // Saving reloads the championship. Remember which rounds were open and where the page was, and put both back.
+  var keep = prev && !state.wantTab ? { open: Array.prototype.map.call(app.querySelectorAll("details.ev[open][data-eid]"), function (d) { return d.dataset.eid; }), y: window.scrollY } : null;
   Promise.all([
     sb.from("championships").select("*").eq("id", id).single(),
     sb.from("seasons").select("*").eq("championship_id", id).order("starts_on", { ascending: true, nullsFirst: false }),
+    sb.from("championships").select("id,name,completed_at").eq("league_id", state.league.id).order("created_at", { ascending: false }),
   ]).then(function (rs) {
     if (rs[0].error) { app.innerHTML = '<div class="card err">' + esc(dbError(rs[0].error)) + "</div>"; return; }
     var seasons = rs[1].data || [], ids = seasons.map(function (s) { return s.id; });
@@ -95,14 +98,21 @@ function openChamp(id, nav) {
       raceP.then(function (rr) {
         var bad = [xs[4], xs[5], rr].filter(function (x) { return x.error; })[0];
         if (bad) { app.innerHTML = '<div class="card err">' + esc(dbError(bad.error)) + ' Has the latest database change (migrations/003_round_race_structure.sql) been run?</div>'; return; }
-        state.lastChamp = id;
+        state.lastChamp = id; lsSet("fcm.champ." + state.league.id, id);
+        state.champNames = rs[2].data || state.champNames || [];
         state.sel = { champ: rs[0].data, seasons: seasons, events: evList, series: xs[1].data || [], points: xs[2].data || [], library: xs[3].data || [], leaguePts: xs[6].data || [], templates: xs[4].data || [], races: rr.data || [] };
         state.tracks = xs[5].data || [];
         if (!prev) state.tab = "seasons";
         if (state.wantTab) { state.tab = state.wantTab; state.wantTab = null; }
         state.nav = nav || prev || { view: "champ" };
         if (state.nav.view === "season" && !seasons.some(function (x) { return x.id === state.nav.sid; })) state.nav = { view: "champ" };
-        loadChampCarOpts(id, function () { renderCurrent(); });
+        loadChampCarOpts(id, function () {
+          renderCurrent();
+          if (keep && state.nav.view === "champ") {
+            keep.open.forEach(function (eid) { var d = app.querySelector('details.ev[data-eid="' + eid + '"]'); if (d) d.open = true; });
+            window.scrollTo(0, keep.y);
+          }
+        });
       });
     });
   });
@@ -120,8 +130,11 @@ function scheduleCardHtml(c) {
 function champHeadHtml(c, tab) {
   var inSet = tab === "settings";
   var tabs = [["cars", "Cars"], ["points", "Points"], ["seasons", "Calendar"], ["results", "Results"], ["standings", "Standings"]];
+  var others = state.champNames || [];
+  var switcher = others.length > 1 ? '<select id="cswitch" aria-label="Switch championship" style="max-width:220px">' + others.map(function (x) {
+    return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? " selected" : "") + ">" + esc(x.name) + (x.completed_at ? " (completed)" : "") + "</option>"; }).join("") + "</select>" : "";
   return navHtml("c") +
-    '<div class="card" style="padding-bottom:8px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(c.name) + (c.completed_at ? ' <span class="pill">Completed</span>' : "") + '</h2></div>' +
+    '<div class="card" style="padding-bottom:8px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(c.name) + (c.completed_at ? ' <span class="pill">Completed</span>' : "") + '</h2>' + switcher + '</div>' +
     '<div class="row scrollrow" style="margin-top:10px">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' class="primary"' : "") + ">" + t[1] + "</button>"; }).join("") +
     '<button type="button" data-tab="settings" style="margin-left:auto"' + (inSet ? ' class="primary"' : "") + ">Championship settings</button></div>" +
     "</div>";
@@ -230,6 +243,13 @@ function bindAll() {
   on("#cdel", deleteChamp);
   var cdn = $("#cdn"); if (cdn) cdn.addEventListener("input", function () { $("#cdel").disabled = cdn.value.trim() !== state.sel.champ.name; });
   on("[data-rr]", function (b) { state.nav = { view: "race", rid: b.dataset.rr }; renderCurrent(); });
+  var csw = $("#cswitch");
+  if (csw) csw.addEventListener("change", function () { state.wantTab = state.tab; state.nav = { view: "champ" }; openChamp(csw.value, { view: "champ" }); });
+  on("[data-addround]", function (b) {
+    var d = $("#addround-" + b.dataset.addround); if (!d) return;
+    d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" });
+    var f = d.querySelector('[id^="etv-"]') || d.querySelector('[id^="ed-"]'); if (f) f.focus({ preventScroll: true });
+  });
   on("[data-rclr]", function (b) {
     var ev = state.sel.events.filter(function (e) { return e.id === b.dataset.rclr; })[0], rids = state.sel.races.filter(function (r) { return r.event_id === b.dataset.rclr; }).map(function (r) { return r.id; });
     if (!ev || !rids.length) return;

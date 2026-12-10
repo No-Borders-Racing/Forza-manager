@@ -9,6 +9,7 @@ function applyPalette(k) { if (k) document.documentElement.setAttribute("data-pa
 try { applyPalette(localStorage.getItem("fcm.palette") || ""); } catch (e) {}
 // Footer: where you are, kept current without touching every screen.
 setInterval(function () {
+  if (document.hidden) return; // no work in background tabs
   var el = document.getElementById("ftloc"); if (!el) return;
   var lg = state.league && state.league.name, ch = state.sel && state.sel.champ && state.sel.champ.name;
   if (ch && !document.querySelector("#app [data-tab]")) ch = null;

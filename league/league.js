@@ -11,6 +11,7 @@
 
   function head(parts) {
     document.title = parts.join(" · "); FCMChrome.footer(parts[0]); FCMChrome.ready();
+    try { localStorage.setItem("fcm.name." + (cid || lid), JSON.stringify(parts)); } catch (e) {}
     document.getElementById("title").innerHTML = parts.map(function (x, i) { return (i ? '<span class="sep">·</span> ' : "") + "<span>" + esc(x) + "</span>"; }).join(" ");
   }
   // Signed-in league admins get an Edit link.
@@ -55,7 +56,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261206c&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261207a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -172,9 +173,11 @@
     EDIT = c.can_edit ? { l: c.league_id, c: c.championship_id } : null;
     if (c.can_edit) { var AC = "../admin/?l=" + encodeURIComponent(c.league_id), AK = AC + "&c=" + encodeURIComponent(c.championship_id); adminBar("Edit championship", AK, c.is_public, [["Enter results", AK + "&t=results"], ["Calendar and rounds", AK + "&t=seasons"], ["Cars", AC + "&v=cars"], ["League settings", AC + "&v=league"]]); }
     if (c.palette) document.documentElement.setAttribute("data-palette", c.palette);
+    try { localStorage.setItem("fcm.pal." + (cid || lid), c.palette || ""); } catch (e) {}
     head([c.league, c.championship]);
     var sub = document.getElementById("sub");
     if (c.league_published) sub.innerHTML = '<a href="?l=' + encodeURIComponent(c.league_id) + '" style="color:var(--link)">← All ' + esc(c.league) + " championships</a>"; else sub.textContent = "";
+    try { localStorage.setItem("fcm.sub." + (cid || lid), sub.innerHTML); } catch (e) {}
     var tabs = [["overview", "Overview", champOverviewHtml]].concat(String(c.rules || "").trim() ? [["rules", "Rules", rulesHtml]] : [], TABS);
     var want = qs.get("t"), cur = tabs.some(function (t) { return t[0] === want; }) ? want : "overview";
     var champs = c.completed ? championsOf(c) : [];
@@ -292,8 +295,10 @@
     EDIT = l.can_edit ? { l: l.league_id } : null;
     if (l.can_edit) { var AL = "../admin/?l=" + encodeURIComponent(l.league_id) + "&v="; adminBar("Enter results", AL + "results", true, [["Calendar and rounds", AL + "cal"], ["Cars", AL + "cars"], ["New championship", AL + "newchamp"], ["League settings", AL + "league"]]); }
     if (l.palette) document.documentElement.setAttribute("data-palette", l.palette);
+    try { localStorage.setItem("fcm.pal." + (cid || lid), l.palette || ""); } catch (e) {}
     head([l.league]);
     document.getElementById("sub").textContent = l.tagline || "";
+    try { localStorage.setItem("fcm.sub." + (cid || lid), document.getElementById("sub").innerHTML); } catch (e) {}
     var want = qs.get("t"), cur = LTABS.some(function (t) { return t[0] === want; }) ? want : "overview";
     var body = { overview: overviewHtml, championships: function (x) { return champCardsHtml(x.championships || [], true, x.standings); }, calendar: leagueCalendarHtml, results: leagueResultsHtml, standings: leagueStandingsHtml, stats: function () { return '<div id="statsbox"><p class="msg">Loading stats…</p></div>'; } };
     function draw() {

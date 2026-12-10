@@ -38,6 +38,10 @@ Live site: https://no-borders-racing.github.io/Forza-manager/ (admin at `/admin/
 
 **Divisions.** A division (Cars page > Divisions) is a named group of cars with rules every car must follow: a PI limit, minimum weight, other rules, and a level (Open, Stock, Street, Sport, Race) for each build-sheet part. Cars are chosen with the same search and filters as builds, including adding a whole game division. A championship adds a division from its Cars tab, and its Car builds tab then shows the rules and the eligible cars. Car names in a division are shown publicly, the same as builds.
 
+**Fewer clicks in the admin.** Results and the calendar open the championship you were last in (or the only running one) instead of asking each time. A switcher in the championship header changes championship and keeps the tab. Add round arrives filled in from the last round (next number, the same time one gap later, the same races). Each round has one-click buttons to its race results. Saving a round keeps the open rounds and the scroll position.
+
+**Loading and motion.** The entrance animation plays once, on the first render of a page (the `intro` class on `<html>`, removed by `assets/flair.js`). Tab changes, saves and navigation redraw without replaying it. Public pages show a skeleton while data loads. A visitor's last-seen palette, title and tagline are cached in `localStorage` (`fcm.pal.*`, `fcm.name.*`, `fcm.sub.*`), so repeat visits paint in the right colours with nothing jumping. First-time visitors stay hidden for a moment (3 s at most) rather than see the default colours flash.
+
 **Time zones.** Each round stores an exact instant (`starts_at`) and the IANA zone it was meant in. Public pages show every date and time in the viewer's own zone.
 
 **Schedules.** A season supplies a start date and a number of rounds, generated from the championship's pattern (weekly, fortnightly, monthly or custom). Moving a season's start shifts every round. Rounds can be swapped, skipped or edited singly.
@@ -57,6 +61,14 @@ Live site: https://no-borders-racing.github.io/Forza-manager/ (admin at `/admin/
 5. Turn on GitHub Pages for the repository. In Supabase, switch "Confirm email" off while testing with made-up addresses.
 
 An existing project is updated by running any migrations it is missing, in order, from `supabase/migrations/`. `schema.sql` already contains all of them.
+
+## Development
+
+The site has no build step; `package.json` exists only for checks. Needs Node 18 or newer.
+
+- `npm test` runs the scoring engine tests (`tests/engine.test.js`).
+- `npm run check` also syntax-checks every script. The same check runs on GitHub for each push (`.github/workflows/check.yml`).
+- `scripts/bump-version.sh 20261207a` changes the `?v=` cache-busting version everywhere at once. Run it after any change you deploy, so visitors don't get stale files.
 
 ## Not done yet
 

@@ -10,23 +10,44 @@
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="../assets/app.css?v=20261206c"><link rel="stylesheet" href="../assets/public.css?v=20261206c"><link rel="stylesheet" href="../assets/flair.css?v=20261206c">
-<script>document.documentElement.className+=" wait";</script>
+<link rel="stylesheet" href="../assets/app.css?v=20261207a"><link rel="stylesheet" href="../assets/public.css?v=20261207a"><link rel="stylesheet" href="../assets/flair.css?v=20261207a">
+<script>
+// Repeat visitors get their league's colours straight away, so the page can show a placeholder at once.
+// First-time visitors stay hidden for a moment (max 3 s) rather than flash the default colours.
+(function () {
+  var d = document.documentElement, q = new URLSearchParams(location.search), id = q.get("c") || q.get("l"), p = null;
+  d.className += " intro";
+  try { p = id && localStorage.getItem("fcm.pal." + id); } catch (e) {}
+  if (p === null || p === undefined) d.className += " wait"; else if (p) d.setAttribute("data-palette", p);
+})();
+</script>
 </head>
 <body>
 <header class="top"><h1>Forza Championship Manager</h1><div id="who" class="muted"></div></header>
 <main>
-  <div class="card" id="ph"><h2 id="title">Championship</h2><p class="sub" id="sub"></p></div>
-  <div id="out"><p class="msg">Loading…</p></div>
+  <div class="card" id="ph"><h2 id="title">&#8203;</h2><p class="sub" id="sub"></p></div>
+  <script>
+  // Repeat visitors see the real title in the placeholder instead of a generic one.
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search), id = q.get("c") || q.get("l"), parts = JSON.parse(localStorage.getItem("fcm.name." + id) || "null"), t = document.getElementById("title");
+      var cs = localStorage.getItem("fcm.sub." + id); if (cs) document.getElementById("sub").innerHTML = cs;
+      if (!parts || !parts.length) return;
+      t.textContent = "";
+      parts.forEach(function (x, i) { if (i) { var s = document.createElement("span"); s.className = "sep"; s.textContent = "·"; t.appendChild(s); t.appendChild(document.createTextNode(" ")); } var e = document.createElement("span"); e.textContent = x; t.appendChild(e); t.appendChild(document.createTextNode(" ")); });
+    } catch (e) {}
+  })();
+  </script>
+  <div id="out"><span class="skel tabs"></span><span class="skel blk1"></span><span class="skel blk2"></span><span class="skel blk3"></span><span class="visually-hidden" role="status">Loading…</span></div>
 </main>
 <footer class="bot"><div class="in"><span id="ftloc"></span><span class="tag">Forza Championship Manager</span></div></footer>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script defer src="../admin/js/config.js?v=20261206c"></script>
-<script defer src="../assets/chrome.js?v=20261206c"></script><script src="../assets/menu.js?v=20261206c"></script>
-<script defer src="../assets/public.js?v=20261206c"></script>
-<script defer src="../assets/flair.js?v=20261206c"></script>
-<script defer src="stats.js?v=20261206c"></script>
-<script defer src="league.js?v=20261206c"></script>
-<div style="text-align:center;font-size:11px;opacity:.45;padding:4px 0 10px">Site version 20261206c</div>
+<script defer src="../admin/js/config.js?v=20261207a"></script>
+<script defer src="../assets/chrome.js?v=20261207a"></script><script src="../assets/menu.js?v=20261207a"></script>
+<script defer src="../assets/public.js?v=20261207a"></script>
+<script defer src="../assets/flair.js?v=20261207a"></script>
+<script defer src="stats.js?v=20261207a"></script>
+<script defer src="league.js?v=20261207a"></script>
+<div style="text-align:center;font-size:11px;opacity:.45;padding:4px 0 10px">Site version 20261207a</div>
 </body>
 </html>

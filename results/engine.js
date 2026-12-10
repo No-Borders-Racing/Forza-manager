@@ -20,7 +20,7 @@
       var tp = system.table[res.position];
       base = typeof tp === "number" ? tp : 0;
     }
-    var fl = res.fastestLap && typeof system.fastestLap === "number" ? system.fastestLap : 0;
+    var fl = res.fastestLap && st !== "dsq" && st !== "dns" && typeof system.fastestLap === "number" ? system.fastestLap : 0;
     var pts = base + fl;
     return doubled ? pts * 2 : pts;
   }
@@ -50,7 +50,8 @@
     rest.sort(function (a, b) { return a._i - b._i; });
     rest.forEach(function (c) { c.position = null; out.push(c); });
     var best = null;
-    out.forEach(function (c) { if (c.bestLapMs != null && (best == null || c.bestLapMs < best.bestLapMs)) best = c; });
+    // A disqualified or non-starting driver cannot hold the fastest lap.
+    out.forEach(function (c) { if (c.bestLapMs != null && c.status !== "dsq" && c.status !== "dns" && (best == null || c.bestLapMs < best.bestLapMs)) best = c; });
     return out.map(function (c) { return { driver: c.driver, position: c.position, status: c.status === "finished" ? null : c.status, bestLapMs: c.bestLapMs, fastestLap: c === best }; });
   }
 

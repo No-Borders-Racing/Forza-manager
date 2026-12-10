@@ -8,7 +8,7 @@ function seasonHtml(s) {
     '<div class="row"><div class="field grow"><label for="sn-' + s.id + '">Name</label><input id="sn-' + s.id + '" value="' + esc(s.name) + '"></div>' +
     '<div class="field"><label for="ss-' + s.id + '">Starts</label><input id="ss-' + s.id + '" type="date" value="' + esc(s.starts_on || "") + '"></div>' +
     '<button data-sv="' + s.id + '" type="button">Save season</button><button class="danger" data-sd="' + s.id + '" type="button">Delete season</button></div><div class="msg" id="sm-' + s.id + '"></div>' +
-    "<h3>Rounds (" + evs.length + ")</h3>";
+    '<div class="row" style="align-items:center;justify-content:space-between"><h3 style="margin:12px 0 4px">Rounds (' + evs.length + ')</h3><button type="button" class="primary" data-addround="' + s.id + '">+ Add round</button></div>';
   evs.forEach(function (e, i) {
     h += '<div style="display:flex;gap:4px;align-items:flex-start"><div style="display:flex;gap:2px;margin-top:8px;flex:0 0 auto"><button type="button" data-rup="' + esc(e.id) + '" title="Swap with the round above"' + (i === 0 ? " disabled" : "") + '>↑</button><button type="button" data-rdn="' + esc(e.id) + '" title="Swap with the round below"' + (i === evs.length - 1 ? " disabled" : "") + '>↓</button></div><div style="flex:1;min-width:0">' + eventHtml(e) + "</div></div>";
   });
@@ -22,8 +22,9 @@ function seasonHtml(s) {
       '<button type="button" data-bye="' + s.id + '">Skip weeks</button></div>' +
       '<div class="msg" id="rm2-' + s.id + '"></div></div>';
   }
-  h += '<details class="ev" style="margin-top:12px"><summary><span class="muted">Add a single round outside the schedule</span></summary><div style="margin-top:10px">' + eventFields("new-" + s.id, {}) +
-    '<h3>Races in this round</h3><div id="rc-new-' + s.id + '">' + raceRow({}, "new-" + s.id) + '</div><div style="margin-top:8px"><button type="button" data-radd="new-' + s.id + '">Add a race</button></div>' +
+  var nx = nextRoundDefaults(evs);
+  h += '<details class="ev" id="addround-' + s.id + '" style="margin-top:12px"><summary><span class="muted">Add a round</span></summary><div style="margin-top:10px"><p class="muted" style="margin:0 0 8px">Filled in from the last round: the next number, the same time one gap later and the same races. Pick the track and change anything else.</p>' + eventFields("new-" + s.id, nx.pre) +
+    '<h3>Races in this round</h3><div id="rc-new-' + s.id + '">' + (nx.races.length ? nx.races.map(function (x) { return raceRow(x, "new-" + s.id); }).join("") : raceRow({}, "new-" + s.id)) + '</div><div style="margin-top:8px"><button type="button" data-radd="new-' + s.id + '">Add a race</button></div>' +
     '<div class="row" style="margin-top:8px"><button class="primary" data-ea="' + s.id + '" type="button">Add round</button></div><div class="msg" id="em-new-' + s.id + '"></div></div></details></div>';
   return h;
 }

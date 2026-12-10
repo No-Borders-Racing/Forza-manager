@@ -99,6 +99,33 @@ function eventFields(k, e) {
     '<div class="row" style="margin-top:8px"><div class="field"><label for="eb-' + k + '">Bonus round</label><label style="display:flex;gap:6px;align-items:center;padding:7px 0"><input id="eb-' + k + '" type="checkbox"' + (e.is_bonus ? " checked" : "") + "> Counts as a bonus round</label></div></div>" +
     '<div class="field" style="margin-top:8px"><label for="eo-' + k + '">Notes for racers (tire wear, damage, weather and anything else)</label><textarea id="eo-' + k + '">' + esc(e.notes || "") + "</textarea></div>";
 }
+// One click from a round to its results form, instead of Results tab, find the round, pick the race.
+function resultsShortcut(e) {
+  var rs = state.sel.races.filter(function (r) { return r.event_id === e.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
+  if (!rs.length) return "";
+  return '<div class="row" style="margin:0 0 10px;align-items:center"><span class="lbl">Enter results</span>' + rs.map(function (r) {
+    return '<button type="button" data-rr="' + esc(r.id) + '">' + esc(r.name || "Race") + "</button>"; }).join("") + "</div>";
+}
+// Starting values for the next round: the next number, the same time one gap later, and the same races as the last round.
+function nextRoundDefaults(evs) {
+  var pre = { round_number: 1 }, last = evs[evs.length - 1]; if (!last) return { pre: pre, races: [] };
+  var nums = evs.map(function (x) { return Number(x.round_number) || 0; }); pre.round_number = Math.max.apply(null, nums) + 1;
+  if (last.starts_at && last.timezone) {
+    var z = last.timezone, a = TZ.localText(Date.parse(last.starts_at), z), gap = 7, before = evs[evs.length - 2];
+    if (before && before.starts_at && before.timezone === z) {
+      var d = Math.round((Date.parse(a.date + "T00:00:00Z") - Date.parse(TZ.localText(Date.parse(before.starts_at), z).date + "T00:00:00Z")) / 864e5);
+      if (d >= 1 && d <= 60) gap = d;
+    }
+    var day = shiftDate(a.date, gap), r = TZ.zonedToInstant(day, a.time, z);
+    if (!r.error) {
+      pre.starts_at = r.instant; pre.timezone = z;
+      if (last.lobby_opens_at) { var lt = TZ.localText(Date.parse(last.lobby_opens_at), z).time, lr = TZ.zonedToInstant(day, lt, z); if (!lr.error) pre.lobby_opens_at = lr.instant; }
+    }
+  }
+  var races = state.sel.races.filter(function (x) { return x.event_id === last.id; }).sort(function (p, q) { return p.sort_order - q.sort_order; })
+    .map(function (x) { return { name: x.name, laps: x.laps, duration_minutes: x.duration_minutes, points_system_id: x.points_system_id }; });
+  return { pre: pre, races: races };
+}
 function eventHtml(e) {
   var when = "Date and time not set";
   if (e.starts_at && e.timezone) {
@@ -106,8 +133,8 @@ function eventHtml(e) {
     var lb = e.lobby_opens_at ? TZ.localText(Date.parse(e.lobby_opens_at), e.timezone).time : "";
     when = a.date + " " + (lb ? "lobby " + lb + ", race " : "") + a.time + " " + e.timezone + (viewerTz !== e.timezone ? " (your time: " + b.date + " " + b.time + ")" : "");
   }
-  return '<details class="ev"><summary><span><b>' + (e.round_number ? "Round " + esc(e.round_number) + " · " : "") + esc(trackLabel(e) || e.name || "Round") + (e.is_bonus ? ' <span class="pill">bonus</span>' : "") + '</b> <span class="pill">' + esc(e.status) + '</span></span><span class="muted">' + esc(when) + "</span></summary>" +
-    '<div style="margin-top:10px">' + eventFields(e.id, e) + racesBlock(e) +
+  return '<details class="ev" data-eid="' + esc(e.id) + '"><summary><span><b>' + (e.round_number ? "Round " + esc(e.round_number) + " · " : "") + esc(trackLabel(e) || e.name || "Round") + (e.is_bonus ? ' <span class="pill">bonus</span>' : "") + '</b> <span class="pill">' + esc(e.status) + '</span></span><span class="muted">' + esc(when) + "</span></summary>" +
+    '<div style="margin-top:10px">' + resultsShortcut(e) + eventFields(e.id, e) + racesBlock(e) +
     '<div class="row" style="margin-top:8px"><button class="primary" data-es="' + e.id + '" type="button">Save round</button><button type="button" data-cancel="reset">Cancel</button><button class="danger" data-ed="' + e.id + '" type="button">Delete round</button></div><div class="msg" id="em-' + e.id + '"></div></div></details>';
 }
 function readEvent(k, m) {

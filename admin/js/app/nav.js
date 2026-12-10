@@ -12,11 +12,20 @@ function navHtml(active, sub) {
   }).join("") + "</div>";
   return h;
 }
-// Results from anywhere: a list of the championships, pick one to enter its results.
+// The championship to open without asking: the one used last, or the only one that is still running.
+function rememberedChamp(list) {
+  var ids = list.map(function (c) { return c.id; }), want = state.lastChamp || lsGet("fcm.champ." + state.league.id);
+  if (ids.indexOf(want) >= 0) return want;
+  var running = list.filter(function (c) { return !c.completed_at; });
+  return running.length === 1 ? running[0].id : (list.length === 1 ? list[0].id : null);
+}
+// Results from anywhere: opens the championship you were last in. The picker only shows when there is nothing to go on.
 function goResults() {
-  sb.from("championships").select("id,name").eq("league_id", state.league.id).order("created_at", { ascending: false }).then(function (r) {
+  sb.from("championships").select("id,name,completed_at").eq("league_id", state.league.id).order("created_at", { ascending: false }).then(function (r) {
     if (r.error) { app.innerHTML = navHtml("r") + '<div class="card err">' + esc(dbError(r.error)) + "</div>"; bindNav(); return; }
     state.champs = r.data || [];
+    var rc = rememberedChamp(state.champs);
+    if (rc) { state.wantTab = "results"; openChamp(rc, { view: "champ" }); return; }
     app.innerHTML = navHtml("r") + '<div class="card"><h2>Results</h2><p class="muted" style="margin:0 0 8px">Pick a championship to enter or correct its results.</p><div class="list">' +
       (state.champs.length ? state.champs.map(function (c) { return '<button type="button" class="item" data-rc="' + esc(c.id) + '"><span>' + esc(c.name) + "</span></button>"; }).join("") : '<p class="muted">No championships yet.</p>') + "</div></div>";
     app.querySelectorAll("[data-rc]").forEach(function (b) { b.addEventListener("click", function () { state.wantTab = "results"; state.nav = { view: "champ" }; openChamp(b.dataset.rc, { view: "champ" }); }); });
@@ -25,10 +34,11 @@ function goResults() {
 }
 // Calendar and rounds from anywhere: a list of the championships, pick one to open its calendar.
 function goCalendar() {
-  sb.from("championships").select("id,name").eq("league_id", state.league.id).order("created_at", { ascending: false }).then(function (r) {
+  sb.from("championships").select("id,name,completed_at").eq("league_id", state.league.id).order("created_at", { ascending: false }).then(function (r) {
     if (r.error) { app.innerHTML = navHtml("c") + '<div class="card err">' + esc(dbError(r.error)) + "</div>"; bindNav(); return; }
     state.champs = r.data || [];
-    if (state.champs.length === 1) { state.wantTab = "seasons"; openChamp(state.champs[0].id); return; }
+    var cc = rememberedChamp(state.champs);
+    if (cc) { state.wantTab = "seasons"; openChamp(cc, { view: "champ" }); return; }
     app.innerHTML = navHtml("c") + '<div class="card"><h2>Calendar and rounds</h2><p class="muted" style="margin:0 0 8px">Which championship?</p><div class="list">' +
       (state.champs.length ? state.champs.map(function (c) { return '<button type="button" class="item pick" data-rc="' + esc(c.id) + '"><span><b>' + esc(c.name) + '</b></span><span class="go" aria-hidden="true">&rsaquo;</span></button>'; }).join("") : '<p class="muted">No championships yet.</p>') + "</div></div>";
     app.querySelectorAll("[data-rc]").forEach(function (b) { b.addEventListener("click", function () { state.wantTab = "seasons"; state.nav = { view: "champ" }; openChamp(b.dataset.rc, { view: "champ" }); }); });

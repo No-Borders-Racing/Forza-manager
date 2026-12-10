@@ -1,4 +1,18 @@
 /* Small shared pieces for the page flair: initials avatars and the next-race tile with a live countdown. */
+/* The entrance animation plays once, on the first real render. After that, tab changes, saves and navigation redraw
+ * silently, so the page does not flicker and re-animate on every click. */
+(function () {
+  var root = document.documentElement;
+  if (!/\bintro\b/.test(root.className)) return;
+  function end() { root.classList.remove("intro"); }
+  setTimeout(end, 6000); // safety net
+  function watch() {
+    var host = document.getElementById("out") || document.getElementById("app"); if (!host) return;
+    var mo = new MutationObserver(function () { mo.disconnect(); setTimeout(end, 1000); });
+    mo.observe(host, { childList: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+})();
 var FCMFlair = (function () {
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   // "TiteCrevette994" -> TC, "Shy Guy Shot" -> SG, "xxxbennyboyxxx" -> XX
@@ -60,6 +74,6 @@ var FCMFlair = (function () {
       el.innerHTML = '<span><b>' + pad(dd) + "</b>days</span><span><b>" + pad(hh) + "</b>hrs</span><span><b>" + pad(mm) + "</b>min</span>";
     });
   }
-  setInterval(tick, 20000);
+  setInterval(function () { if (!document.hidden) tick(); }, 20000);
   return { podium: podium, ico: ico, esc: esc, initials: initials, av: av, nextTile: nextTile, tick: tick };
 })();

@@ -1,0 +1,9 @@
+{
+  "name": "forza-manager",
+  "private": true,
+  "description": "Dev tooling only. The site itself has no build step and nothing here is deployed.",
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "check": "node scripts/check-syntax.js && node --test tests/engine.test.js"
+  }
+}
