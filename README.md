@@ -68,7 +68,7 @@ The site has no build step; `package.json` exists only for checks. Needs Node 18
 
 - `npm test` runs the scoring engine tests (`tests/engine.test.js`).
 - `npm run check` also syntax-checks every script. The same check runs on GitHub for each push (`.github/workflows/check.yml`).
-- `scripts/bump-version.sh 20261211a` changes the `?v=` cache-busting version everywhere at once. Run it after any change you deploy, so visitors don't get stale files.
+- `scripts/bump-version.sh 20261211b` changes the `?v=` cache-busting version everywhere at once. Run it after any change you deploy, so visitors don't get stale files.
 
 ## Not done yet
 

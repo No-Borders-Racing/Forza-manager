@@ -16,6 +16,7 @@
   }
   // Signed-in league admins get an Edit link.
   function adminBar(label, href, isPublic, more) {
+    var old = document.querySelector("main > .admintools"); if (old) old.remove();
     var bar = document.createElement("div"); bar.className = "admintools";
     bar.innerHTML = '<span class="pill">Admin</span><a class="btn primary" href="' + esc(href) + '">' + esc(label) + '</a>' + (more || []).map(function (m) { return '<a class="btn" href="' + esc(m[1]) + '">' + esc(m[0]) + "</a>"; }).join("");
     document.querySelector("main").insertBefore(bar, document.getElementById("ph"));
@@ -56,7 +57,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261211a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261211b&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
@@ -313,14 +314,22 @@
     draw();
   }
 
-  if (cid) sb.rpc("public_championship", { cid: cid }).then(function (r) {
-    if (r.error) { note("This page could not be loaded."); return; }
-    if (!r.data) { note("This page isn't available."); return; }
-    showChampionship(r.data);
-  });
-  else sb.rpc("public_league", { lid: lid }).then(function (r) {
-    if (r.error) { note("This page could not be loaded."); return; }
-    if (!r.data) { note("This page isn't available."); return; }
-    showLeague(r.data);
+  // Repeat visitors see the last copy of the page straight away; the live data replaces it a moment later if anything changed.
+  var KEY = "fcm.data." + (cid || lid), shown = null;
+  function cachedData() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function paint(json) {
+    var d; try { d = JSON.parse(json); } catch (e) { return false; }
+    if (!d) return false;
+    shown = json;
+    if (cid) showChampionship(d); else showLeague(d);
+    return true;
+  }
+  var stale = cachedData(), hadStale = stale ? paint(stale) : false;
+  (cid ? sb.rpc("public_championship", { cid: cid }) : sb.rpc("public_league", { lid: lid })).then(function (r) {
+    if (r.error) { if (!hadStale) note("This page could not be loaded."); return; }
+    if (!r.data) { try { localStorage.removeItem(KEY); } catch (e) {} note("This page isn't available."); return; }
+    var json = JSON.stringify(r.data);
+    try { localStorage.setItem(KEY, json); } catch (e) {}
+    if (json !== shown) paint(json);
   });
 })();
