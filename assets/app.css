@@ -150,3 +150,29 @@ table.t tbody tr:nth-child(even) td, table.zebra tbody tr:nth-child(even) td { b
 #dparts .dlev { gap:4px; }
 #dparts .dlev button { padding:4px 10px; }
 #dparts .dwid { width:110px; padding:4px 8px; }
+
+/* Admin standings table */
+.stwrap { overflow-x:auto; margin-top:8px; border:1px solid var(--line); border-radius:10px; }
+table.st { border-collapse:separate; border-spacing:0; width:100%; font-variant-numeric:tabular-nums; }
+table.st th, table.st td { padding:8px 10px; text-align:center; border-top:1px solid var(--line); white-space:nowrap; }
+table.st thead th { border-top:0; background:var(--card); color:var(--muted); font:600 12px/1.2 var(--display); letter-spacing:.08em; text-transform:uppercase; vertical-align:bottom; }
+table.st thead th.grp { color:var(--ink); border-bottom:2px solid var(--accent); border-left:1px solid var(--line); }
+table.st thead th.sub { border-left:1px solid var(--line); text-transform:none; letter-spacing:.02em; font-size:12px; white-space:normal; min-width:84px; max-width:130px; }
+table.st th.l, table.st td.l { text-align:left; }
+table.st .sk1 { position:sticky; left:0; z-index:2; width:46px; min-width:46px; background:var(--card); }
+table.st .sk2 { position:sticky; left:46px; z-index:2; min-width:190px; background:var(--card); box-shadow:6px 0 8px -6px rgba(0,0,0,.45); }
+table.st thead .sk1, table.st thead .sk2 { z-index:3; }
+table.st tbody tr:nth-child(even) td { background:color-mix(in srgb, var(--ink) 4%, var(--card)); }
+table.st tbody tr:hover td { background:color-mix(in srgb, var(--accent) 10%, var(--card)); }
+table.st td.tot { background:color-mix(in srgb, var(--accent) 8%, transparent); border-left:1px solid var(--line); border-right:1px solid var(--line); }
+table.st td.tot b { font:800 19px var(--display); }
+table.st td.zero { color:var(--muted); } table.st td.nil { color:var(--muted); opacity:.6; }
+table.st td.hi { color:var(--accent); font-weight:700; }
+table.st td.stat, table.st th.stat { border-left:1px solid var(--line); }
+table.st .chip { display:inline-grid; place-items:center; min-width:26px; height:26px; border-radius:6px; font:800 14px/1 var(--display); background:var(--bg); border:1px solid var(--line); }
+table.st tr.r1 .chip { background:var(--gold); border-color:var(--gold); color:#1a1300; }
+table.st tr.r2 .chip { background:var(--silver); border-color:var(--silver); color:#14171b; }
+table.st tr.r3 .chip { background:var(--bronze); border-color:var(--bronze); color:#190e04; }
+table.st .dn { vertical-align:middle; font-weight:600; }
+table.st .bar { display:block; height:3px; margin:5px 0 0 38px; max-width:200px; border-radius:2px; background:var(--line); overflow:hidden; }
+table.st .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff)); }

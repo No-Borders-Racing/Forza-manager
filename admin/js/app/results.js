@@ -324,19 +324,9 @@ function renderStandings() {
         }).filter(function (r) { return r.races.length; });
         if (!rounds.length) { box.innerHTML = '<p class="muted">No results entered yet. Enter them on the Results tab.</p>'; return; }
         var st = ENG.standings(empty, rounds);
-        // With more than one kind of race (a Sprint and a Main, say) each kind gets its own points column after the total.
-        var kinds = []; st.raceColumns.forEach(function (c) { if (kinds.indexOf(c.race) < 0) kinds.push(c.race); });
-        if (kinds.length < 2) kinds = [];
-        function kindPts(r, k) { var n = null; st.raceColumns.forEach(function (c) { if (c.race === k && r.perRace[c.key] != null) n = (n || 0) + r.perRace[c.key]; }); return n; }
         var done = !!(S.champ && S.champ.completed_at), champs = done ? st.rows.filter(function (r) { return r.rank === 1; }).map(function (r) { return r.driver; }) : [];
         var banner = champs.length ? '<div class="champion"><span class="trophy">' + FCMFlair.ico("championships", 34) + '</span><div><div class="kick">Champion' + (champs.length > 1 ? "s" : "") + '</div><div class="cname">' + champs.map(esc).join(" · ") + '</div><div class="muted">Awarded automatically from first place in the final standings.</div></div></div>' : "";
-        box.innerHTML = banner + (noSys ? '<p class="err">Some races have no points system, so they score 0.</p>' : "") + '<div style="overflow-x:auto"><table class="zebra" style="border-collapse:collapse;width:100%"><thead><tr><th>#</th><th style="text-align:left">Driver</th><th>Total</th>' + kinds.map(function (k) { return "<th>" + esc(k) + "</th>"; }).join("") +
-          st.raceColumns.map(function (c) { return '<th title="' + esc(c.round + " " + c.race) + '">' + esc(c.round + " " + c.race) + "</th>"; }).join("") + "<th>Wins</th><th>Podiums</th><th>Fastest laps</th></tr></thead><tbody>" +
-          st.rows.map(function (r) {
-            return '<tr><td style="text-align:center">' + r.rank + "</td><td>" + esc(r.driver) + (done && r.rank === 1 ? ' <span class="pill champ">Champion</span>' : "") + '</td><td style="text-align:center"><b>' + r.total + "</b></td>" + kinds.map(function (k) { var n = kindPts(r, k); return '<td style="text-align:center">' + (n == null ? "–" : +n.toFixed(2)) + "</td>"; }).join("") +
-              st.raceColumns.map(function (c) { return '<td style="text-align:center">' + (r.perRace[c.key] == null ? "–" : r.perRace[c.key]) + "</td>"; }).join("") +
-              '<td style="text-align:center">' + r.wins + '</td><td style="text-align:center">' + r.podiums + '</td><td style="text-align:center">' + r.fastestLaps + "</td></tr>";
-          }).join("") + "</tbody></table></div>";
+        box.innerHTML = banner + (noSys ? '<p class="err">Some races have no points system, so they score 0.</p>' : "") + standingsTableHtml(st, done);
       }, function (e) { box.innerHTML = '<span class="err">' + esc(dbError(e)) + "</span>"; });
     });
   });
@@ -481,4 +471,33 @@ function loadRacePoints() {
       });
     });
   });
+}
+
+/* The admin standings table. Each round is a group of columns headed by the round, with its races underneath.
+   Totals per kind of race (all Sprints, all Mains) only appear once there is more than one round, otherwise they
+   would repeat the round columns exactly. */
+function standingsTableHtml(st, done) {
+  var cols = st.raceColumns, rounds = [];
+  cols.forEach(function (c) { var g = rounds[rounds.length - 1]; if (!g || g.id !== c.roundId) { g = { id: c.roundId, name: /^R\d+$/.test(c.round) ? "Round " + c.round.slice(1) : c.round, cols: [] }; rounds.push(g); } g.cols.push(c); });
+  var kinds = []; cols.forEach(function (c) { if (kinds.indexOf(c.race) < 0) kinds.push(c.race); });
+  if (kinds.length < 2 || rounds.length < 2) kinds = [];
+  function kindPts(r, k) { var n = null; cols.forEach(function (c) { if (c.race === k && r.perRace[c.key] != null) n = (n || 0) + r.perRace[c.key]; }); return n; }
+  var top = st.rows.reduce(function (m, r) { return Math.max(m, Number(r.total) || 0); }, 0) || 1;
+  var lead = {}; // best score in each column, highlighted
+  cols.forEach(function (c) { var m = null; st.rows.forEach(function (r) { var v = r.perRace[c.key]; if (v != null && (m == null || v > m)) m = v; }); lead[c.key] = m; });
+  function num(v, hi) { return v == null ? '<td class="nil">–</td>' : '<td' + (hi ? ' class="hi"' : v === 0 ? ' class="zero"' : "") + ">" + +Number(v).toFixed(2) + "</td>"; }
+  var h = '<div class="stwrap"><table class="st"><thead><tr><th rowspan="2" class="sk1">#</th><th rowspan="2" class="sk2 l">Driver</th><th rowspan="2" class="tot">Total</th>' +
+    (kinds.length ? '<th colspan="' + kinds.length + '" class="grp">All rounds by race type</th>' : "") +
+    rounds.map(function (g) { return '<th colspan="' + g.cols.length + '" class="grp">' + esc(g.name) + "</th>"; }).join("") +
+    '<th rowspan="2" class="stat">Wins</th><th rowspan="2" class="stat">Podiums</th><th rowspan="2" class="stat">Fastest laps</th></tr><tr>' +
+    kinds.map(function (k) { return '<th class="sub">' + esc(k) + "</th>"; }).join("") +
+    rounds.map(function (g) { return g.cols.map(function (c) { return '<th class="sub" title="' + esc(c.round + " " + c.race) + '">' + esc(c.race) + "</th>"; }).join(""); }).join("") + "</tr></thead><tbody>";
+  st.rows.forEach(function (r) {
+    h += '<tr class="' + (r.rank <= 3 ? "r" + r.rank : "") + '"><td class="sk1"><span class="chip">' + r.rank + '</span></td><td class="sk2 l">' + FCMFlair.av(r.driver) + '<span class="dn">' + esc(r.driver) + "</span>" + (done && r.rank === 1 ? ' <span class="pill champ">Champion</span>' : "") +
+      '<span class="bar"><i style="width:' + Math.max(2, Math.round(100 * (Number(r.total) || 0) / top)) + '%"></i></span></td><td class="tot"><b>' + r.total + "</b></td>" +
+      kinds.map(function (k) { return num(kindPts(r, k), false); }).join("") +
+      cols.map(function (c) { var v = r.perRace[c.key]; return num(v, v != null && v > 0 && v === lead[c.key]); }).join("") +
+      '<td class="stat">' + r.wins + '</td><td class="stat">' + r.podiums + '</td><td class="stat">' + r.fastestLaps + "</td></tr>";
+  });
+  return h + "</tbody></table></div>";
 }
