@@ -82,3 +82,14 @@ h2.sn .more:hover { text-decoration:underline; }
 .admintools .pill { margin-right:2px; }
 .admintools a.btn { font-family:var(--display); text-transform:uppercase; letter-spacing:.06em; font-weight:600; font-size:13px; padding:7px 12px; border-radius:4px; }
 .admintools a.btn.primary { box-shadow:0 2px 0 0 var(--accent-ink) inset; }
+
+/* Admin toolbar on a phone: the main button and a "More" toggle; the rest open underneath. Wide screens show everything. */
+.admintools .atmore { display:none; }
+.admintools .atrest { display:contents; }
+@media (max-width:600px) {
+  .admintools .atmore { display:inline-flex; align-items:center; gap:6px; font-family:var(--display); text-transform:uppercase; letter-spacing:.06em; font-weight:600; font-size:13px; padding:7px 12px; border-radius:4px; }
+  .admintools .atmore::after { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); transition:transform .15s; }
+  .admintools.open .atmore::after { transform:rotate(225deg); }
+  .admintools .atrest { display:none; width:100%; flex-wrap:wrap; gap:6px; }
+  .admintools.open .atrest { display:flex; }
+}

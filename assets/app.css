@@ -106,6 +106,10 @@ html.hb header.top #who, html.hb #fcmnav, html.hb .scrollrow:has([id^="nav-"]) {
 @media (max-width:600px) {
   html.hb header.top h1 { font-size:17px; }
   html.hb .scrollrow { display:none !important; }
+  /* Page tabs stay on screen as a swipeable bar that sticks to the top, instead of hiding in the menu. */
+  html.hb .scrollrow[role="tablist"], html.hb .scrollrow:has(> [data-tab]) { display:flex !important; flex-wrap:nowrap; overflow-x:auto; position:sticky; top:0; z-index:6; background:var(--bg); margin:0 0 12px !important; padding:8px 0 !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  html.hb .scrollrow[role="tablist"]::-webkit-scrollbar, html.hb .scrollrow:has(> [data-tab])::-webkit-scrollbar { display:none; }
+  html.hb .scrollrow[role="tablist"] > *, html.hb .scrollrow:has(> [data-tab]) > * { flex:0 0 auto; }
   .hbp:not([hidden]) { left:0; width:auto; }
 }
 

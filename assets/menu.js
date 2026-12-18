@@ -18,14 +18,21 @@
   function label(row) {
     if (row.id === "fcmnav" || row.querySelector('[id^="nav-"]')) return "Menu";
     if (row.querySelector('[id^="sub-"]')) return "League settings";
-    if (row.classList.contains("actrow") || row.classList.contains("admintools")) return "Quick actions";
+    if (row.classList.contains("actrow")) return "Quick actions";
     return "On this page";
   }
   // The app's own pages and a public page's sections share some names, so on phones the app pages say what they do.
+  // Scroll a phone's tab bar so the current tab is in view (once per tab, so swiping is never undone).
+  function centreActive(row) {
+    var a = row.querySelector('[aria-selected="true"], .primary'); if (!a) return;
+    var key = a.textContent.trim(); if (row.dataset.cx === key) return;
+    row.dataset.cx = key; row.scrollLeft = Math.max(0, a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2);
+  }
   var APP = { "Championships": "Manage championships", "Results": "Enter results" };
   function build() {
     var phone = !mq || mq.matches, h = "", bh = "", n = 0, seen = {}, onMore = false, bars = []; items = []; barEls = [];
     document.querySelectorAll(".scrollrow").forEach(function (row) {
+      if (phone && (row.getAttribute("role") === "tablist" || row.querySelector(":scope > [data-tab]"))) { centreActive(row); return; } // page tabs stay in view on phones
       var g = label(row); if (!phone && g !== "Menu") return;
       var els = Array.prototype.filter.call(row.children, function (c) {
         return (c.tagName === "BUTTON" || c.tagName === "A") && !(g === "Quick actions" && c.textContent.trim() === "Enter results" && seen["Enter results"]);

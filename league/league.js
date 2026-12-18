@@ -18,7 +18,10 @@
   function adminBar(label, href, isPublic, more) {
     var old = document.querySelector("main > .admintools"); if (old) old.remove();
     var bar = document.createElement("div"); bar.className = "admintools";
-    bar.innerHTML = '<span class="pill">Admin</span><a class="btn primary" href="' + esc(href) + '">' + esc(label) + '</a>' + (more || []).map(function (m) { return '<a class="btn" href="' + esc(m[1]) + '">' + esc(m[0]) + "</a>"; }).join("");
+    bar.innerHTML = '<span class="pill">Admin</span><a class="btn primary" href="' + esc(href) + '">' + esc(label) + "</a>" +
+      ((more || []).length ? '<button type="button" class="btn atmore" aria-expanded="false">More</button><span class="atrest">' + more.map(function (m) { return '<a class="btn" href="' + esc(m[1]) + '">' + esc(m[0]) + "</a>"; }).join("") + "</span>" : "");
+    var mb = bar.querySelector(".atmore");
+    if (mb) mb.addEventListener("click", function () { var on = bar.classList.toggle("open"); mb.setAttribute("aria-expanded", on ? "true" : "false"); });
     document.querySelector("main").insertBefore(bar, document.getElementById("ph"));
   }
   // Admin shortcuts: signed-in league admins get "Edit" links that open exactly that screen in the manager.
@@ -57,7 +60,7 @@
     var bs = c.builds || []; if (!bs.length) return ds || '<p class="msg">No car builds to show for this championship yet.</p>';
     return ds + '<div class="cards">' + bs.map(function (b) {
       var sub = [b.car, [b.class, b.pi].filter(function (x) { return x != null && x !== ""; }).join(" ")].filter(Boolean).join(" · ");
-      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261213a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
+      return '<a class="card" href="' + esc("../admin/builds/sheet.html?v=20261218a&pub=" + encodeURIComponent(b.id)) + '"><b>' + esc(b.name) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '<span class="go">View build sheet →</span></a>';
     }).join("") + "</div>";
   }
   function seasonsWrap(c, f) {
