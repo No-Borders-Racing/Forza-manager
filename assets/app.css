@@ -104,6 +104,10 @@ html.hb header.top #who, html.hb #fcmnav, html.hb .scrollrow:has([id^="nav-"]) {
   html.hb .hbp:not([hidden]) { right:max(16px, calc((100% - 948px) / 2)); top:calc(100% + 4px); margin-top:0; }
 }
 @media (max-width:600px) {
+  html.hb .scrollrow.wraprow { flex-wrap:wrap !important; overflow:visible !important; position:static !important; background:none !important; padding:0 !important; margin:10px 0 0 !important; }
+  html.hb .scrollrow.wraprow > * { flex:0 1 auto !important; }
+  .pubrow a.btn { padding:4px 9px; font-size:13px; }
+
   html.hb header.top h1 { font-size:17px; }
   html.hb .scrollrow { display:none !important; }
   /* Page tabs stay on screen as a swipeable bar that sticks to the top, instead of hiding in the menu. */

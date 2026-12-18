@@ -135,10 +135,10 @@ function champHeadHtml(c, tab) {
     return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? " selected" : "") + ">" + esc(x.name) + (x.completed_at ? " (completed)" : "") + "</option>"; }).join("") + "</select>" : "";
   return navHtml("c") +
     '<div class="card" style="padding-bottom:8px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(c.name) + (c.completed_at ? ' <span class="pill">Completed</span>' : "") + '</h2>' + switcher + '</div>' +
-    '<div class="row" style="margin-top:10px;gap:8px"><span class="muted" style="font-size:13px">Public view:</span>' +
+    '<div class="row pubrow" style="margin-top:10px;gap:6px"><span class="muted" style="font-size:13px">View public:</span>' +
       [["", "Overview"], ["calendar", "Calendar"], ["results", "Results"], ["standings", "Standings"]].map(function (v) {
         return '<a class="btn" target="_blank" rel="noopener" href="../league/?c=' + encodeURIComponent(c.id) + (v[0] ? "&t=" + v[0] : "") + '">' + v[1] + "</a>"; }).join("") + "</div>" +
-    '<div class="row scrollrow" style="margin-top:10px">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' class="primary"' : "") + ">" + t[1] + "</button>"; }).join("") +
+    '<div class="row scrollrow wraprow" style="margin-top:10px">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' class="primary"' : "") + ">" + t[1] + "</button>"; }).join("") +
     '<button type="button" data-tab="settings" style="margin-left:auto"' + (inSet ? ' class="primary"' : "") + ">Championship settings</button></div>" +
     "</div>";
 }
